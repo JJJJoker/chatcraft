@@ -14,7 +14,13 @@ import type { Plugin } from '../kernel/plugins';
 /** 仓库坐标。换仓库只改这里。 */
 export const REPO = { owner: 'JJJJoker', name: 'chatcraft' };
 
-export const APP_VERSION = '0.1.0';
+/**
+ * 应用版本号。构建时由 vite 从 package.json 注入，不手写——
+ * 手写常量升版本时会漏改，界面就会显示旧版本。
+ */
+declare const __APP_VERSION__: string;
+export const APP_VERSION: string =
+  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0-dev';
 
 export type ReleaseAsset = {
   name: string;
@@ -75,13 +81,14 @@ function detectPlatform(): ReturnType<UpdateService['platform']> {
   const ua = navigator.userAgent;
   if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
   if (/Android/i.test(ua)) return 'android';
-  if (isShell || /Macintosh|Mac OS X/i.test(ua)) {
+  // 只有真的在壳里才按操作系统分客户端。
+  // 之前把 UA 里的 Macintosh 也当客户端，导致 Mac 上开网页被误判成
+  // 「macOS 客户端」，进而提示下载安装包——那是错的。
+  if (isShell) {
     if (/Windows/i.test(ua)) return 'windows';
     if (/Linux/i.test(ua) && !/Android/i.test(ua)) return 'linux';
     return 'macos';
   }
-  if (/Windows/i.test(ua)) return 'windows';
-  if (/Linux/i.test(ua)) return 'linux';
   // 装到主屏的 PWA
   if (window.matchMedia?.('(display-mode: standalone)').matches) return 'pwa';
   return 'web';

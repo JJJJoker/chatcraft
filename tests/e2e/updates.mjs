@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
 const HELPERS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'helpers');
 
 const URL = process.env.CC_URL ?? 'http://127.0.0.1:5173';
@@ -23,8 +24,13 @@ const info = await page.evaluate(() => {
   const s = window.__chatcraft.services.resolve('updates');
   return { version: s.version, platform: s.platform(), status: s.state.status };
 });
-check('版本号可读', info.version === '0.1.0', JSON.stringify(info));
-check('平台判定正确', ['macos','web','pwa'].includes(info.platform), info.platform);
+// 期望值取自 package.json —— 硬编码版本号会掩盖「升版本漏改」这类 bug。
+const expectedVersion = JSON.parse(
+  fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'app', 'package.json'), 'utf8')
+).version;
+check('界面版本与 package.json 一致', info.version === expectedVersion, `${info.version} vs ${expectedVersion}`);
+// 在浏览器里跑就该是 web/pwa。之前 UA 含 Macintosh 会被误判成 macOS 客户端。
+check('浏览器里判为网页而非客户端', ['web', 'pwa'].includes(info.platform), info.platform);
 await page.click('[data-cc-id="settings.check-update"]');
 await new Promise(r=>setTimeout(r,5000));
 const after = await page.evaluate(() => {
