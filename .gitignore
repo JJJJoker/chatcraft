@@ -27,3 +27,8 @@ deploy/*.log
 # 测试产物
 coverage/
 .nyc_output/
+
+# 测试产物与依赖
+tests/out/
+tests/node_modules/
+tests/package-lock.json

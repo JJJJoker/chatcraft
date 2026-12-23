@@ -54,6 +54,13 @@ kernel.events.on('room.opened', (event) => {
 declare global {
   interface Window {
     __chatcraft?: typeof kernel;
+    __chatcraftMarketDigest?: (pkg: { manifest: unknown; workerCode: string; uiCode: string }) => Promise<string>;
   }
 }
-if (typeof window !== 'undefined') window.__chatcraft = kernel;
+if (typeof window !== 'undefined') {
+  window.__chatcraft = kernel;
+  // 包指纹算法：安装本地插件时要用同一套规则，测试也用它。
+  void import('./market').then((m) => {
+    window.__chatcraftMarketDigest = m.packageDigest;
+  });
+}

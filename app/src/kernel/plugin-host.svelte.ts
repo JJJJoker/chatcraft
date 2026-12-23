@@ -40,6 +40,13 @@ export type InstalledPlugin = {
   source?: 'market' | 'local';
   /** 最近一次更新时间（重装 / 改授权）。 */
   updatedAt?: number;
+  /**
+   * 授权是针对**这一份代码**给的。换包后指纹变了，
+   * 旧授权不能自动沿用——否则作者推个更新就能拿到新权限。
+   */
+  grantedDigest?: string;
+  /** 换包后待用户确认：此期间不运行。 */
+  pendingReview?: boolean;
 };
 
 type Running = {
@@ -241,15 +248,26 @@ export class PluginHost {
     workerCode: string;
     uiCode: string;
     source?: 'market' | 'local';
+    /** 包指纹（sha256）。市场包必带；本地粘贴由宿主自己算。 */
+    digest?: string;
   }): InstalledPlugin {
     const manifest = validateManifest(input.manifest);
     const existing = this.get(manifest.id);
+    const digest = input.digest ?? '';
+    // 【安全】代码变了就不能沿用旧授权。
+    // 同 id 换包（作者推更新、或有人塞了个同 id 的包）必须重新确认，
+    // 否则一次授权就永久有效，新申请的权限会被静默放行。
+    const codeChanged = existing != null && existing.grantedDigest !== digest;
+    const keepGrants = existing != null && !codeChanged;
     const plugin: InstalledPlugin = {
       manifest,
       workerCode: input.workerCode,
       uiCode: input.uiCode,
-      enabled: existing?.enabled ?? false,
-      granted: existing?.granted ?? [],
+      // 代码变了就停下等确认，不自动运行。
+      enabled: codeChanged ? false : (existing?.enabled ?? false),
+      granted: keepGrants ? (existing?.granted ?? []) : [],
+      grantedDigest: digest,
+      pendingReview: codeChanged,
       installedAt: existing?.installedAt ?? Date.now(),
       source: input.source ?? existing?.source ?? 'local',
       updatedAt: Date.now()
@@ -258,7 +276,15 @@ export class PluginHost {
     else hostState.installed.push(plugin);
     delete errorState.byPlugin[manifest.id];
     this.#persist();
-    if (plugin.enabled) {
+    if (codeChanged) {
+      // 换包后先停掉正在跑的旧实例，避免旧代码继续持有已撤销的能力。
+      this.#stop(manifest.id);
+      this.#kernel.events.emit('plugin.review-required', {
+        pluginId: manifest.id,
+        version: manifest.version,
+        permissions: manifest.permissions ?? []
+      });
+    } else if (plugin.enabled) {
       this.#stop(manifest.id);
       this.#start(plugin);
     }
@@ -278,6 +304,8 @@ export class PluginHost {
     const plugin = this.get(id);
     if (!plugin) return;
     plugin.granted = capabilities.filter(isCapability);
+    // 授权即视为已复核当前这份代码。
+    plugin.pendingReview = false;
     plugin.updatedAt = Date.now();
     this.#persist();
   }

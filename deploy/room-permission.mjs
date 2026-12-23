@@ -33,6 +33,13 @@ const ALLOWED = {
   'room.remove-member': ['PERMISSION_DECISION_ALLOW', 'PERMISSION_DECISION_NONE']
 };
 
+/**
+ * 建群时可自举给**创建者本人**的管理类权限。
+ * 走 SetUserPermission（按用户），不碰 everyone 角色——
+ * 授给角色会让所有成员都拿到管理权，那是漏洞。
+ */
+const MANAGE_GRANTS = new Set(['room.manage', 'room.invite', 'room.remove-member']);
+
 const ROOM_ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
 
 /** 管理员 token 缓存；失效时重新登录。 */
@@ -88,16 +95,54 @@ async function getAdminToken() {
  * 这一步不能省——否则任何人都能改别人群的可见性。
  */
 async function assertMember(userToken, roomId) {
+  const state = await viewerRoomState(userToken, roomId);
+  return state?.isMember === true;
+}
+
+/**
+ * 读调用者在该房间的 viewerState（含权限判定）。
+ * 用他自己的 token 查，所以拿到的是**服务端合并后的真实权限**，
+ * 不是客户端自称的。
+ */
+async function viewerRoomState(userToken, roomId) {
   const { status, data } = await rpc(
     'chatto.api.v1.RoomDirectoryService/ListRooms',
     { scope: 'ROOM_DIRECTORY_SCOPE_ALL' },
     userToken
   );
-  if (status !== 200) return false;
-  const rooms = data?.rooms ?? [];
-  return rooms.some(
-    (item) => item?.room?.id === roomId && item?.viewerState?.isMember === true
+  if (status !== 200) return null;
+  const hit = (data?.rooms ?? []).find((item) => item?.room?.id === roomId);
+  return hit?.viewerState ?? null;
+}
+
+/** 服务端判定该用户在该房间是否有某项权限。 */
+function hasPermission(viewerState, permission) {
+  const rows = viewerState?.permissions ?? [];
+  return rows.some((row) => row?.permission === permission && row?.granted === true);
+}
+
+/** 用调用者 token 核实身份（GetViewer 的身份在 user.profile 里）。 */
+async function identify(userToken) {
+  const { status, data } = await rpc('chatto.api.v1.ViewerService/GetViewer', {}, userToken);
+  if (status !== 200) return null;
+  const profile = data?.user?.profile ?? null;
+  return profile?.id ? { userId: profile.id, login: profile.login ?? '' } : null;
+}
+
+/** 用管理员凭据读房间成员 id 列表。 */
+async function roomMemberIds(roomId) {
+  const token = await getAdminToken();
+  const { status, data } = await rpc(
+    'chatto.api.v1.RoomService/ListMembers',
+    { roomId, pageSize: 50 },
+    token
   );
+  if (status !== 200) return [];
+  // ListMembers 直接回 userIds 数组（不是 members 对象列表）。
+  if (Array.isArray(data?.userIds)) return data.userIds.filter(Boolean);
+  return (data?.members ?? [])
+    .map((row) => row?.user?.id ?? row?.userId ?? null)
+    .filter(Boolean);
 }
 
 async function readJson(req, limit = 4096) {
@@ -201,9 +246,53 @@ export async function handleRoomPermission(req, res, pathname) {
   }
 
   try {
-    const isMember = await assertMember(userToken, roomId);
-    if (!isMember) {
+    const viewerState = await viewerRoomState(userToken, roomId);
+    if (viewerState?.isMember !== true) {
       send(403, { error: '你不在这个群里，不能修改它的设置' });
+      return true;
+    }
+
+    // 【安全】光「是成员」不够——必须真的有管理权。
+    // 只校验成员身份会让任何普通成员改掉群可见性（把群设成隐秘等）。
+    //
+    // 例外：建群时给群主本人授管理权（bootstrap）。此时房间里只有创建者，
+    // 且只允许把 room.manage/invite/remove-member 授给**他自己**，
+    // 不碰 everyone 角色，所以不会波及其他成员。
+    const bootstrap =
+      body.bootstrap === true &&
+      MANAGE_GRANTS.has(permission) &&
+      decision === 'PERMISSION_DECISION_ALLOW';
+
+    if (bootstrap) {
+      // 只有房间里唯一的那个人能自举，避免后来者抢管理权。
+      const members = await roomMemberIds(roomId);
+      const me = await identify(userToken);
+      if (!me || members.length !== 1 || members[0] !== me.userId) {
+        send(403, { error: '只有刚建群的人能做初始授权' });
+        return true;
+      }
+      const token = await getAdminToken();
+      const { status, data } = await rpc(
+        'chatto.admin.v1.AdminPermissionService/SetUserPermission',
+        {
+          userId: me.userId,
+          permission,
+          decision,
+          scope: { kind: 'PERMISSION_SCOPE_KIND_ROOM', id: roomId }
+        },
+        token
+      );
+      if (status !== 200) {
+        if (status === 401 || status === 403) adminToken = null;
+        send(502, { error: data?.message ?? '权限服务暂时不可用' });
+        return true;
+      }
+      send(200, { ok: true, scope: 'user' });
+      return true;
+    }
+
+    if (!hasPermission(viewerState, 'room.manage')) {
+      send(403, { error: '你没有这个群的管理权限' });
       return true;
     }
 

@@ -65,7 +65,8 @@ async function setPermission(
   server: Server,
   roomId: string,
   permission: string,
-  decision: PermissionDecision
+  decision: PermissionDecision,
+  bootstrap = false
 ): Promise<void> {
   const config = server.connection.apiConfig;
   // 优先用续期接口拿最新 token，避免过期。
@@ -79,7 +80,7 @@ async function setPermission(
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
-    body: JSON.stringify({ roomId, permission, decision: WIRE[decision] })
+    body: JSON.stringify({ roomId, permission, decision: WIRE[decision], ...(bootstrap ? { bootstrap: true } : {}) })
   });
   if (!response.ok) {
     let message = `权限服务返回 ${response.status}`;
@@ -100,7 +101,9 @@ async function setPermission(
 export async function grantRoomOwnership(server: Server, roomId: string): Promise<void> {
   for (const permission of ['room.manage', 'room.invite', 'room.remove-member']) {
     try {
-      await setPermission(server, roomId, permission, DECISION.allow);
+      // bootstrap=true：按**用户**授给创建者本人，不碰 everyone 角色。
+      // 授给角色会让所有成员都拿到管理权——那是越权漏洞。
+      await setPermission(server, roomId, permission, DECISION.allow, true);
     } catch (error) {
       // 授权失败不该让建群整体失败；群仍然可用，只是不能改设置。
       console.warn('[visibility] grant failed', permission, error);

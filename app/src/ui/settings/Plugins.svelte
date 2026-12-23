@@ -5,6 +5,7 @@
 <script lang="ts">
   import { CAPABILITIES, type CapabilityId } from '../../kernel/capabilities';
   import { kernel } from '../../kernel/instance';
+  import { packageDigest } from '../../kernel/market';
   import {
     EXAMPLE_PLUGIN,
     PLUGIN_STATUS_LABEL,
@@ -49,13 +50,17 @@
     error = null;
   }
 
-  function install() {
+  async function install() {
     error = null;
     notice = null;
     try {
       const manifest = JSON.parse(manifestText);
-      const plugin = host.install({ manifest, workerCode: workerText, uiCode: uiText, source: 'local' });
-      notice = `已安装「${plugin.manifest.name}」，授权后即可启用`;
+      // 本地粘贴也要算指纹：改了代码就该重新确认授权。
+      const digest = await packageDigest({ manifest, workerCode: workerText, uiCode: uiText });
+      const plugin = host.install({ manifest, workerCode: workerText, uiCode: uiText, source: 'local', digest });
+      notice = plugin.pendingReview
+        ? `「${plugin.manifest.name}」的代码变了，请重新确认授权后再启用`
+        : `已安装「${plugin.manifest.name}」，授权后即可启用`;
       showInstall = false;
       expanded = plugin.manifest.id;
     } catch (cause) {
@@ -231,6 +236,9 @@
               {PLUGIN_STATUS_LABEL[status]}
             </span>
             <span class="tag">{plugin.source === 'market' ? '市场' : '本地'}</span>
+            {#if plugin.pendingReview}
+              <span class="tag warn" title="代码变了，旧授权已撤销">待重新授权</span>
+            {/if}
           </div>
           <button
             class="ghost"
@@ -265,6 +273,14 @@
 
         {#if status === 'error'}
           <p class="error">运行出错：{pluginError(id)}</p>
+        {/if}
+
+        {#if plugin.pendingReview}
+          <div class="notice-box compact">
+            <b>代码已变更，需要重新确认</b>
+            这个插件的代码和上次授权时不一样了。旧授权已撤销、插件已停止运行。
+            请在下方逐项核对它申请的能力，确认后再启用。
+          </div>
         {/if}
         {#if status === 'unauthorized'}
           <p class="hint">还没授权，点「授权」勾选能力后才能启用。</p>

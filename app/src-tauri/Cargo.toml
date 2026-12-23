@@ -1,6 +1,6 @@
 [package]
 name = "chatcraft"
-version = "0.1.0"
+version = "0.2.0"
 description = "ChatCraft — 开源、插件化、AI-native 的即时通讯客户端"
 authors = ["ChatCraft"]
 license = "MIT"

@@ -65,7 +65,8 @@
         manifest: pkg.manifest,
         workerCode: pkg.workerCode,
         uiCode: pkg.uiCode,
-        source: 'market'
+        source: 'market',
+        digest: pkg.sha256
       });
       // 市场安装即授予申请的权限（用户可在「插件」tab 改）。
       const permissions = (pkg.manifest.permissions ?? []).filter(isCapability) as CapabilityId[];

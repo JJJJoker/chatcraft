@@ -1,0 +1,14 @@
+{
+  "name": "chatcraft-tests",
+  "private": true,
+  "type": "module",
+  "description": "ChatCraft 端到端回归与密码学单元测试",
+  "scripts": {
+    "test": "node run-all.mjs",
+    "test:crypto": "node crypto-unit.mjs",
+    "test:security": "node e2e/security-p0.mjs && node e2e/security.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

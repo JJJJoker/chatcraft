@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 前端类型检查与构建
+        working-directory: app
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npx vite build
+
+      - name: 服务端语法检查
+        run: |
+          node --check deploy/gateway.mjs
+          node --check deploy/register.mjs
+          node --check deploy/room-permission.mjs
+          node --check market/server.mjs
+          node --check market/community.mjs
+
+      - name: 官方插件语法检查
+        run: |
+          for f in market/plugins/*/worker.js; do
+            node --check "$f"
+          done
+
+      - name: 密码学原语单元测试
+        working-directory: tests
+        run: node crypto-unit.mjs
+
+  rust-paths:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: 本地目录路径校验测试
+        working-directory: app/src-tauri
+        run: cargo test --lib
+
+# 端到端回归需要真实 Chatto 服务 + Chrome + 测试账号，
+# 目前在本机跑（tests/README.md 有完整步骤）。
+# 放进 CI 需要先做服务容器化与账号夹具，属待办。

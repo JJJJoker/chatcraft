@@ -88,7 +88,8 @@
         manifest: pkg.manifest,
         workerCode: pkg.workerCode,
         uiCode: pkg.uiCode,
-        source: 'market'
+        source: 'market',
+        digest: pkg.sha256
       });
       const permissions = (pkg.manifest.permissions ?? []).filter(isCapability) as CapabilityId[];
       host.grant(entry.id, permissions);
