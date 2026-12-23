@@ -12,6 +12,7 @@ import { currentServer } from '../session.svelte';
 import AddFriendDialog from './AddFriendDialog.svelte';
 import DiscoverRoomsDialog from './DiscoverRoomsDialog.svelte';
 import JoinByLink from './JoinByLink.svelte';
+import Toast from './Toast.svelte';
 import Composer from './Composer.svelte';
 import ActionButton from './core/ActionButton.svelte';
 import AuthGate from './core/AuthGate.svelte';
@@ -130,6 +131,7 @@ export function registerCoreModules(kernel: Kernel): void {
 
   // 邀请链接落地页：常驻挂载，自己判断 hash 与登录状态。
   add('core.join-by-link', 'overlay', JoinByLink, {});
+  add('core.toast', 'overlay', Toast, {});
 
   // 登录与注册
   add('core.auth.login', 'auth.form', Login, { when: () => ui.authMode === 'login' });

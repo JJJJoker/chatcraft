@@ -7,6 +7,7 @@
 
 import type { Server } from '@chatto/client';
 import { createUserAPI } from '@chatto/client/api/users';
+import { createAccountAPI } from '@chatto/client/api/account';
 import type { Plugin } from '../kernel/plugins';
 
 export type ProfileInput = {
@@ -31,7 +32,30 @@ export type ProfileService = {
   removeAvatar(server: Server): Promise<void>;
   /** 任意用户的头像与显示名（消息列表用）。 */
   avatarOf(server: Server, userId: string): string | null;
+  /**
+   * 改密码。必须带当前密码——服务端据此校验，防止会话被劫持后直接改密。
+   *
+   * 注意：Chatto 改密后会吊销**所有**会话（含当前设备），旧 token 立即 401。
+   * 所以调用方成功后必须用新密码重新登录，不能继续用旧连接。
+   */
+  changePassword(server: Server, currentPassword: string, nextPassword: string): Promise<void>;
 };
+
+/** 密码强度下限：与注册保持一致。 */
+export const PASSWORD_MIN = 8;
+
+/** 本地预检，返回错误文案；通过则 null。 */
+export function passwordRejection(
+  current: string,
+  next: string,
+  confirm: string
+): string | null {
+  if (!current) return '请输入当前密码';
+  if (next.length < PASSWORD_MIN) return `新密码至少 ${PASSWORD_MIN} 位`;
+  if (next !== confirm) return '两次输入的新密码不一致';
+  if (next === current) return '新密码不能和当前密码相同';
+  return null;
+}
 
 /** 头像文件预检：只收图片，限制大小以免上传超时。 */
 export const AVATAR_MAX_BYTES = 8 * 1024 * 1024;
@@ -95,6 +119,48 @@ export const profile: Plugin = {
       avatarOf(server: Server, userId: string) {
         // 用户资料在投影里（消息与成员读取时自动 hydrate）。
         return server.projection.users.view(userId)?.avatarUrl ?? null;
+      },
+      async changePassword(server: Server, currentPassword: string, nextPassword: string) {
+        if (!server.viewerId) throw new Error('尚未登录');
+        if (!currentPassword) throw new Error('请输入当前密码');
+        if (nextPassword.length < PASSWORD_MIN) {
+          throw new Error(`新密码至少 ${PASSWORD_MIN} 位`);
+        }
+        // 改密成功会立刻吊销所有会话，SDK 把随后的响应当成「隐私重置」丢弃，
+        // 于是明明成功却抛 canceled。这里直接发 RPC，自己判断结果。
+        const config = server.connection.apiConfig;
+        const token =
+          (config.renewBearerToken ? await config.renewBearerToken(false) : null) ??
+          config.bearerToken ??
+          '';
+        const response = await fetch(
+          `${config.baseUrl}/chatto.api.v1.MyAccountService/ChangePassword`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {})
+            },
+            body: JSON.stringify({ password: nextPassword, currentPassword })
+          }
+        );
+        if (!response.ok) {
+          let raw = '';
+          try {
+            const data = (await response.json()) as { message?: string; code?: string };
+            raw = `${data?.code ?? ''} ${data?.message ?? ''}`;
+          } catch {
+            raw = `HTTP ${response.status}`;
+          }
+          if (/unauthenticated|invalid.*credential|password|permission_denied|unauthorized/i.test(raw)) {
+            throw new Error('当前密码不正确');
+          }
+          if (/failed_precondition|too.*short|invalid_argument/i.test(raw)) {
+            throw new Error(`新密码不符合要求（至少 ${PASSWORD_MIN} 位）`);
+          }
+          throw new Error(raw.trim() || `修改失败（${response.status}）`);
+        }
+        kernel.events.emit('profile.password-changed', { userId: server.viewerId });
       }
     } satisfies ProfileService);
   }

@@ -16,6 +16,11 @@ export type AutomationNode = {
   mutating: boolean;
   /** 影响范围，例如 `room:<id>`。 */
   scope?: string;
+  /**
+   * 敏感输入（密码、令牌等）。
+   * 语义树里不暴露它的值，也不接受自动化写入——避免凭据经语义树外泄。
+   */
+  sensitive?: boolean;
   invoke?: (action: string, params?: Record<string, unknown>) => unknown | Promise<unknown>;
 };
 
@@ -35,7 +40,9 @@ export class AutomationRegistry {
 
   /** 语义树：所有已注册部件，按 id 排序。 */
   tree(): AutomationNode[] {
-    return [...this.#nodes.values()].sort((a, b) => a.id.localeCompare(b.id));
+    return [...this.#nodes.values()]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((node) => (node.sensitive ? redact(node) : node));
   }
 
   get(id: string): AutomationNode | undefined {
@@ -55,10 +62,27 @@ export class AutomationRegistry {
   async invoke(id: string, action: string, params?: Record<string, unknown>): Promise<unknown> {
     const node = this.#nodes.get(id);
     if (!node) throw new Error(`[automation] no node "${id}"`);
+    // 敏感输入不接受自动化写入：密码只能由人亲手输入。
+    if (node.sensitive) {
+      throw new Error(`[automation] node "${id}" 是敏感输入，不接受自动化操作`);
+    }
     if (!node.actions.includes(action)) {
       throw new Error(`[automation] node "${id}" has no action "${action}"`);
     }
     if (!node.invoke) throw new Error(`[automation] node "${id}" is not invocable`);
     return node.invoke(action, params);
   }
+}
+
+/** 敏感节点对外只留身份与角色，不带值也不带调用入口。 */
+function redact(node: AutomationNode): AutomationNode {
+  return {
+    id: node.id,
+    role: node.role,
+    label: node.label,
+    actions: [],
+    mutating: node.mutating,
+    sensitive: true,
+    ...(node.scope ? { scope: node.scope } : {})
+  };
 }

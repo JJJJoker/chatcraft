@@ -1575,3 +1575,56 @@ small {
   font-size: 11.5px;
   padding: 5px 10px;
 }
+
+/* 设置页内的分节线 */
+.section-rule {
+  margin: 8px 0 2px;
+  border: none;
+  border-top: 1px solid var(--cc-border);
+}
+
+/* 单行复选框（显示密码等） */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--cc-muted);
+  cursor: pointer;
+}
+
+.checkbox-row input {
+  width: auto;
+  margin: 0;
+}
+
+/* ===== 全局提示条 ===== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 200;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  background: var(--cc-panel);
+  border: 1px solid var(--cc-border);
+  box-shadow: 0 8px 28px rgba(26, 29, 36, 0.14);
+  animation: toast-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.toast.info {
+  border-left: 3px solid #0f8a52;
+}
+
+.toast.error {
+  border-left: 3px solid var(--cc-error);
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}

@@ -23,6 +23,11 @@ export const ui = $state<{
   searchOpen: boolean;
   /** 窄屏（手机）下当前显示哪一栏：会话列表还是聊天内容。 */
   mobilePane: 'list' | 'chat';
+  /**
+   * 全局提示条。放在内核而不是组件里——重新登录会重建组件，
+   * 局部 state 里的提示会丢，这种跨会话的结果必须活下来。
+   */
+  toast: { text: string; kind: 'info' | 'error' } | null;
 }>({
   authMode: 'login',
   activeTab: 'core.tab.rooms',
@@ -32,7 +37,16 @@ export const ui = $state<{
   settings: false,
   settingsTab: 'general',
   searchOpen: false,
-  mobilePane: 'list'
+  mobilePane: 'list',
+  toast: null
 });
 
 export type UiState = typeof ui;
+
+/** 显示一条全局提示，若干秒后自动消失。 */
+export function toast(text: string, kind: 'info' | 'error' = 'info', ms = 6000): void {
+  ui.toast = { text, kind };
+  setTimeout(() => {
+    if (ui.toast?.text === text) ui.toast = null;
+  }, ms);
+}
