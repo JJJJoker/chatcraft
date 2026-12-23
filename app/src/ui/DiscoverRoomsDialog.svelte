@@ -16,6 +16,10 @@
   let busyId = $state<string | null>(null);
   let error = $state<string | null>(null);
   let keyword = $state('');
+  /** 私人群与隐秘群不在目录里，只能凭群号加入。 */
+  let idInput = $state('');
+  let idBusy = $state(false);
+  let idError = $state<string | null>(null);
 
   const rooms = () => kernel.services.resolve<RoomsService>('rooms');
   const filtered = $derived(
@@ -36,6 +40,7 @@
     try {
       const all = await rooms().directory(server);
       candidates = all
+        // 目录已按 room.list 权限过滤：私密与隐秘群不会出现在这里。
         .filter((room) => !room.archived && !room.isMember && room.canJoinRoom)
         .map((room) => ({ id: room.id, name: room.name || '未命名群', description: room.description ?? null }))
         .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
@@ -67,6 +72,29 @@
   function close() {
     ui.dialog = null;
   }
+
+  async function joinById() {
+    const server = currentServer();
+    const target = idInput.trim();
+    if (!server || !target || idBusy) return;
+    idBusy = true;
+    idError = null;
+    try {
+      await kernel.call('rooms.join', [server, target]);
+      ui.dialog = null;
+      ui.activeTab = 'core.tab.rooms';
+      openRoom(target);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      idError = /permission|denied/i.test(message)
+        ? '这个群只能由成员邀请加入。'
+        : /not.?found|invalid/i.test(message)
+          ? '找不到这个群号，检查一下是否输错。'
+          : message;
+    } finally {
+      idBusy = false;
+    }
+  }
 </script>
 
 <div
@@ -79,10 +107,47 @@
 >
   <div class="dialog" role="dialog" aria-label="发现群" tabindex="-1" onclick={(event) => event.stopPropagation()}>
     <h3>发现群</h3>
-    <p class="hint">这里是可以加入的群。会话列表只显示你已经加入的。</p>
+    <p class="hint">这里列出公开群。私人群与隐秘群不在列表中，用下面的群号加入。</p>
+
+    <div class="field">
+      <span>凭群号加入</span>
+      <div class="copy-row">
+        <input
+          bind:value={idInput}
+          placeholder="粘贴群号，例如 R9FNxpYNhxUGio4"
+          {@attach ccNode({
+            id: 'discover.room-id',
+            role: 'textbox',
+            label: '群号',
+            actions: ['set'],
+            mutating: false,
+            state: { value: idInput },
+            invoke: (action, params) => {
+              if (action === 'set') idInput = String(params?.value ?? '');
+            }
+          })}
+        />
+        <button
+          class="primary"
+          onclick={joinById}
+          disabled={idBusy || !idInput.trim()}
+          {@attach ccNode({
+            id: 'discover.join-by-id',
+            role: 'button',
+            label: '凭群号加入',
+            actions: ['press'],
+            mutating: true,
+            invoke: () => joinById()
+          })}
+        >
+          {idBusy ? '加入中…' : '加入'}
+        </button>
+      </div>
+      {#if idError}<p class="error">{idError}</p>{/if}
+    </div>
 
     <label class="field">
-      搜索
+      筛选公开群
       <input
         bind:value={keyword}
         placeholder="按群名筛选"

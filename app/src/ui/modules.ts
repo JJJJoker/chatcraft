@@ -11,6 +11,7 @@ import { ui } from '../kernel/ui.svelte';
 import { currentServer } from '../session.svelte';
 import AddFriendDialog from './AddFriendDialog.svelte';
 import DiscoverRoomsDialog from './DiscoverRoomsDialog.svelte';
+import JoinByLink from './JoinByLink.svelte';
 import Composer from './Composer.svelte';
 import ActionButton from './core/ActionButton.svelte';
 import AuthGate from './core/AuthGate.svelte';
@@ -126,6 +127,9 @@ export function registerCoreModules(kernel: Kernel): void {
   add(DIALOG_ADD_FRIEND, 'overlay', AddFriendDialog, { when: () => ui.dialog === DIALOG_ADD_FRIEND });
   add(DIALOG_NEW_GROUP, 'overlay', NewGroupDialog, { when: () => ui.dialog === DIALOG_NEW_GROUP });
   add(DIALOG_DISCOVER, 'overlay', DiscoverRoomsDialog, { when: () => ui.dialog === DIALOG_DISCOVER });
+
+  // 邀请链接落地页：常驻挂载，自己判断 hash 与登录状态。
+  add('core.join-by-link', 'overlay', JoinByLink, {});
 
   // 登录与注册
   add('core.auth.login', 'auth.form', Login, { when: () => ui.authMode === 'login' });

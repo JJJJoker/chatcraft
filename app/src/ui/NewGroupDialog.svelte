@@ -4,12 +4,20 @@
   import { ui } from '../kernel/ui.svelte';
   import { currentServer, openRoom } from '../session.svelte';
   import { ccNode } from './automation';
+  import {
+    VISIBILITY_LABELS,
+    VISIBILITY_HINTS,
+    type RoomVisibility
+  } from '../kernel/room-visibility';
 
   let name = $state('');
   let description = $state('');
   let selected = $state<string[]>([]);
   let busy = $state(false);
   let error = $state<string | null>(null);
+  let visibility = $state<RoomVisibility>('public');
+
+  const LEVELS: RoomVisibility[] = ['public', 'private', 'secret'];
 
   function toggle(userId: string) {
     selected = selected.includes(userId)
@@ -26,7 +34,7 @@
       if (!server) throw new Error('未登录');
       const room = await kernel.call<{ id: string }>('rooms.create', [
         server,
-        { name, description, memberIds: selected }
+        { name, description, memberIds: selected, visibility }
       ]);
       ui.dialog = null;
       ui.activeTab = 'core.tab.rooms';
@@ -72,6 +80,38 @@
       群简介（可选）
       <textarea bind:value={description} rows="2"></textarea>
     </label>
+
+    <div class="field">
+      <span>谁可以找到这个群</span>
+      <div class="visibility-picker">
+        {#each LEVELS as level (level)}
+          <label class="visibility-option" class:on={visibility === level}>
+            <input
+              type="radio"
+              name="new-group-visibility"
+              value={level}
+              checked={visibility === level}
+              onchange={() => (visibility = level)}
+              {@attach ccNode({
+                id: `new-group.visibility:${level}`,
+                role: 'radio',
+                label: VISIBILITY_LABELS[level],
+                actions: ['press'],
+                mutating: false,
+                state: { checked: visibility === level },
+                invoke: () => {
+                  visibility = level;
+                }
+              })}
+            />
+            <span class="visibility-text">
+              <b>{VISIBILITY_LABELS[level]}</b>
+              <small>{VISIBILITY_HINTS[level]}</small>
+            </span>
+          </label>
+        {/each}
+      </div>
+    </div>
 
     <div class="field">
       <span>邀请好友（可选）</span>

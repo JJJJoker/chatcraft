@@ -10,6 +10,11 @@
   import { currentServer } from '../session.svelte';
   import Avatar from './Avatar.svelte';
   import { ccNode } from './automation';
+  import {
+    VISIBILITY_LABELS,
+    VISIBILITY_HINTS,
+    type RoomVisibility
+  } from '../kernel/room-visibility';
 
   const rooms = () => kernel.services.resolve<RoomsService>('rooms');
   const server = $derived(currentServer());
@@ -33,6 +38,59 @@
   let description = $state('');
   let busy = $state(false);
   let error = $state<string | null>(null);
+
+  // 群可见性与群号（分享用）。
+  let visibility = $state<RoomVisibility>('public');
+  let visibilityBusy = $state(false);
+  let copied = $state<string | null>(null);
+  const LEVELS: RoomVisibility[] = ['public', 'private', 'secret'];
+
+  // 切群时读一次当前级别。
+  $effect(() => {
+    const target = room;
+    const active = server;
+    if (!target || !active) return;
+    void rooms()
+      .visibility(active, target.id)
+      .then((level) => {
+        visibility = level;
+      })
+      .catch(() => {});
+  });
+
+  async function changeVisibility(level: RoomVisibility) {
+    const active = server;
+    const target = room;
+    if (!active || !target || visibilityBusy) return;
+    visibilityBusy = true;
+    error = null;
+    try {
+      await kernel.call('rooms.setVisibility', [active, target.id, level]);
+      visibility = level;
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      visibilityBusy = false;
+    }
+  }
+
+  /** 邀请链接：带上群号，对方打开后直接定位到该群。 */
+  function inviteLink(roomId: string): string {
+    const base = `${location.origin}${location.pathname}`;
+    return `${base}#/join/${roomId}`;
+  }
+
+  async function copy(text: string, what: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = what;
+      setTimeout(() => {
+        copied = null;
+      }, 2000);
+    } catch {
+      error = '复制失败，请手动选择文本';
+    }
+  }
 
   // 个人视角：群备注、我的群名片、群头像（本地偏好，随账号同步）。
   const pref = $derived(room ? prefOf(room.id) : { remark: '', myCard: '', avatar: '' });
@@ -162,6 +220,61 @@
       </button>
     {:else}
       <p class="hint">你没有管理这个群的权限</p>
+    {/if}
+
+    <h3>群号与邀请</h3>
+    <div class="field">
+      <span>群号</span>
+      <div class="copy-row">
+        <code class="room-id">{room.id}</code>
+        <button onclick={() => copy(room.id, 'id')}>{copied === 'id' ? '已复制' : '复制'}</button>
+      </div>
+      <p class="hint">私人群与隐秘群不在列表里，把群号或链接发给对方即可。</p>
+    </div>
+    <div class="field">
+      <span>邀请链接</span>
+      <div class="copy-row">
+        <code class="room-id ellipsis">{inviteLink(room.id)}</code>
+        <button onclick={() => copy(inviteLink(room.id), 'link')}>
+          {copied === 'link' ? '已复制' : '复制'}
+        </button>
+      </div>
+    </div>
+
+    <h3>谁可以找到这个群</h3>
+    {#if canManage}
+      <div class="visibility-picker">
+        {#each LEVELS as level (level)}
+          <label class="visibility-option" class:on={visibility === level}>
+            <input
+              type="radio"
+              name="room-visibility"
+              value={level}
+              checked={visibility === level}
+              disabled={visibilityBusy}
+              onchange={() => changeVisibility(level)}
+              {@attach ccNode({
+                id: `room-manage.visibility:${level}`,
+                role: 'radio',
+                label: VISIBILITY_LABELS[level],
+                actions: ['press'],
+                mutating: true,
+                scope: `room:${room.id}`,
+                state: { checked: visibility === level },
+                invoke: () => changeVisibility(level)
+              })}
+            />
+            <span class="visibility-text">
+              <b>{VISIBILITY_LABELS[level]}</b>
+              <small>{VISIBILITY_HINTS[level]}</small>
+            </span>
+          </label>
+        {/each}
+      </div>
+    {:else}
+      <p class="hint">
+        当前：<span class="visibility-badge {visibility}">{VISIBILITY_LABELS[visibility]}</span>
+      </p>
     {/if}
 
     <h3>我的设置（只有你自己看到）</h3>

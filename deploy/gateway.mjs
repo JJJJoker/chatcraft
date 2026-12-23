@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleMarket } from '../market/server.mjs';
 import { handleRegister } from './register.mjs';
+import { handleRoomPermission } from './room-permission.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(HERE, '..', 'app', 'dist');
@@ -94,6 +95,9 @@ const server = http.createServer(async (req, res) => {
   const clientIp =
     (forwarded.split(',')[0] ?? '').trim() || realIp.trim() || req.socket.remoteAddress || 'unknown';
   if (await handleRegister(req, res, pathname, clientIp)) return;
+
+  // 群权限代理：服务端校验成员身份后，代为设置房间级权限。
+  if (await handleRoomPermission(req, res, pathname)) return;
 
   // 官方插件市场（只读）
   if (handleMarket(req, res, pathname)) return;

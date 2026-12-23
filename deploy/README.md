@@ -57,11 +57,35 @@ git config core.sshCommand 'ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes'
 | `/chatcraft/app/` | **Web 应用** | `app/dist`（SPA 回退） |
 | `/market/` | 官方插件市场索引与包 | `market/server.mjs` |
 | `/chatcraft-api/register` | 注册入口 | `deploy/register.mjs` |
+| `/chatcraft-api/room-permission` | 群权限代理（校验成员身份后设房间级权限） | `deploy/room-permission.mjs` |
 | `/api/` `/auth/` `/assets/` 等 | Chatto API 与资源 | 转发到本机 Chatto |
 
 应用曾直接挂在 `/chatcraft/` 下。迁移后旧资源路径（`sw.js`、`manifest.webmanifest`、`icons/`、`assets/index-*`）会 301 到 `/chatcraft/app/…`，已安装的 PWA 与旧链接不会失效。
 
 构建应用时 base 必须是 `/chatcraft/app/`（`publish.sh` 已处理）。
+
+## 群权限代理
+
+群主改自己群的可见性需要 `room.manage`，而普通用户没有这个权限。**绝不能给 everyone 授分组级 `room.manage`**——那会让任何用户改掉整个分组的权限。
+
+所以由网关代为执行。配置管理凭据：
+
+```bash
+# ~/Servers/chatcraft/admin-credentials.env（权限 600，不进仓库）
+CHATCRAFT_ADMIN_LOGIN=alice
+CHATCRAFT_ADMIN_PASSWORD='...'
+```
+
+放 `~/Servers` 而不是 Desktop：macOS 隐私保护会让 launchd 读不到 Desktop 下的文件。`run-gateway.sh` 会 source 它。
+
+代理的安全约束（都在服务端强制）：
+
+- 用调用者自己的 token 核实他是该房间**成员**，非成员一律 403
+- 作用域写死 `ROOM`，客户端传什么都不认
+- 权限白名单：`room.list` / `room.join` / `room.manage` / `room.invite` / `room.remove-member`
+- 管理凭据只在本进程内，绝不返回给客户端
+
+nginx 需要 `location = /chatcraft-api/room-permission`（见 `nginx-chatcraft-path.conf`）。
 
 ## 注册入口
 

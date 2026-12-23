@@ -454,6 +454,32 @@ AI 接口与市场
 **界面**
 槽位树 + 模块（见第 5 节）。设置页四个 tab：常规、插件市场、**我的插件**、高级（插件开发文档，含接口表与可复制示例，另有「当前结构」导出实时槽位与模块）。
 
+**群可见性三级：公开 / 私密 / 隐秘**
+
+Chatto 没有「可见性」字段，但它的权限系统支持**房间级**决策，两个权限就能表达三级：
+
+| 级别 | room.list | room.join | 效果 |
+|---|---|---|---|
+| 公开 public | 未设置 | 未设置 | 目录里人人可见、可直接加入 |
+| 私密 private | DENY | ALLOW | 目录隐藏；知道群号才能加入 |
+| 隐秘 secret | DENY | DENY | 目录隐藏；只有受邀/被拉才能进 |
+
+成员不受这些限制影响——服务端对成员单独放行，已在群里的人照常收发。
+
+**【严重安全教训】绝不能给 everyone 授组级 `room.manage`。**
+Chatto 的 `AdminPermissionService` 用 `room.manage` 鉴权。原来的 `grant-permissions.sh` 给 Lobby 分组授了这个权限，导致**任何普通用户都能改掉整个分组的权限**——实测把 `room.list` 设成 DENY 就能让全服所有群从目录消失。已收回该授权，并显式 DENY 了 `role.manage`/`role.assign`/`server.manage`/`admin.view-*`。
+
+**群权限代理 `deploy/room-permission.mjs`**
+普通用户没有 `room.manage`，无法自己设可见性；而授组级权限是漏洞。所以由网关代为执行，服务端严格校验：
+1. 用调用者自己的 token 向 Chatto 核实**他是该房间成员**
+2. 作用域写死 ROOM，绝不由客户端指定
+3. 权限与决策走白名单（只允许 room.list/join/manage/invite/remove-member）
+4. 管理凭据只在网关进程的环境里（`~/Servers/chatcraft/admin-credentials.env`，600 权限），不下发客户端
+
+前端 `kernel/room-visibility.ts` 读写都走这个代理。GET 查级别，POST 改级别。
+
+**邀请链接**：`#/join/<roomId>`，由 `JoinByLink.svelte` 常驻处理。已是成员直接打开；不是成员弹确认框，隐秘群会提示「只能由成员邀请」。
+
 **会话可见性与建群权限**
 投影会带上「有权限但没加入」的房间——给 everyone 授了 `room.list` 后，目录里所有群都进投影。微信式群聊不该看到自己不在的群，所以 `RoomList` 按 `viewerIsMember === true` 过滤，另给「发现群」入口列出可加入的群让用户主动加入。
 

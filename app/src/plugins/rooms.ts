@@ -23,6 +23,12 @@ import {
 import type { RoomListItem } from '@chatto/client/server/rooms';
 import type { RoomMembersStore } from '@chatto/client/room/members';
 import type { Plugin } from '../kernel/plugins';
+import {
+  grantRoomOwnership,
+  setVisibility,
+  getVisibility,
+  type RoomVisibility
+} from '../kernel/room-visibility';
 
 export type CreateRoomInput = {
   name: string;
@@ -31,6 +37,8 @@ export type CreateRoomInput = {
   groupId?: string;
   /** 创建后直接邀请的成员。 */
   memberIds?: string[];
+  /** 可见性级别，默认公开。 */
+  visibility?: RoomVisibility;
 };
 
 export type UpdateRoomInput = {
@@ -50,6 +58,10 @@ export type RoomsService = {
   members(server: Server, roomId: string): RoomMembersStore;
   create(server: Server, input: CreateRoomInput): Promise<PublicRoom>;
   update(server: Server, roomId: string, input: UpdateRoomInput): Promise<PublicRoom | null>;
+  /** 读群可见性级别。 */
+  visibility(server: Server, roomId: string): Promise<RoomVisibility>;
+  /** 改群可见性级别（需要该群的管理权）。 */
+  setVisibility(server: Server, roomId: string, level: RoomVisibility): Promise<void>;
   join(server: Server, roomId: string): Promise<void>;
   leave(server: Server, roomId: string): Promise<void>;
   addMember(server: Server, roomId: string, userId: string): Promise<void>;
@@ -105,6 +117,17 @@ export const rooms: Plugin = {
         } catch (error) {
           console.warn('[rooms] join after create failed', error);
         }
+        // 把管理权授到这个房间，群主才能改设置与可见性。
+        // 只授房间作用域——绝不授分组级，否则任何人都能改全服权限。
+        await grantRoomOwnership(server, room.id);
+        const level = input.visibility ?? 'public';
+        if (level !== 'public') {
+          try {
+            await setVisibility(server, room.id, level);
+          } catch (error) {
+            console.warn('[rooms] set visibility failed', error);
+          }
+        }
         for (const userId of input.memberIds ?? []) {
           try {
             await commands(server).addMember({ roomId: room.id, userId });
@@ -115,6 +138,13 @@ export const rooms: Plugin = {
         }
         kernel.events.emit('room.created', { roomId: room.id, name });
         return room;
+      },
+      async visibility(server: Server, roomId: string) {
+        return getVisibility(server, roomId);
+      },
+      async setVisibility(server: Server, roomId: string, level: RoomVisibility) {
+        await setVisibility(server, roomId, level);
+        kernel.events.emit('room.visibility-changed', { roomId, visibility: level });
       },
       async update(server: Server, roomId: string, input: UpdateRoomInput) {
         const room = await commands(server).updateRoom({
