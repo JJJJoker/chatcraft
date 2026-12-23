@@ -17,7 +17,8 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleMarket } from '../market/server.mjs';
+import { handleMarket, buildIndex, packageById } from '../market/server.mjs';
+import { handleCommunity } from '../market/community.mjs';
 import { handleRegister } from './register.mjs';
 import { handleRoomPermission } from './room-permission.mjs';
 
@@ -99,7 +100,8 @@ const server = http.createServer(async (req, res) => {
   // 群权限代理：服务端校验成员身份后，代为设置房间级权限。
   if (await handleRoomPermission(req, res, pathname)) return;
 
-  // 官方插件市场（只读）
+  // 插件市场：社区端点（上传/评分/评论/统计）优先，其余落回官方只读服务。
+  if (await handleCommunity(req, res, pathname, { buildIndex, packageById })) return;
   if (handleMarket(req, res, pathname)) return;
 
   if (pathname === '/') {

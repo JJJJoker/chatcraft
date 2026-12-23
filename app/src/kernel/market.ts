@@ -6,23 +6,73 @@
 
 import type { PluginManifest } from './plugin-host.svelte';
 
+/** 评分汇总。 */
+export type RatingSummary = {
+  average: number;
+  count: number;
+  /** 下标 0 对应 1 星。 */
+  distribution: number[];
+};
+
+export type MarketCategory = { id: string; label: string };
+
+export type MarketComment = {
+  id: string;
+  userId: string;
+  author: string;
+  text: string;
+  at: number;
+};
+
 export type MarketEntry = {
   id: string;
   name: string;
   version: string;
   description: string;
   author: string;
+  publisherId?: string;
   permissions: string[];
   tags: string[];
+  /** 分类：ui / tool / ai / protocol / integration / other */
+  category: string;
   official: boolean;
+  /** 官方插件为 true；社区插件未经审核。 */
+  verified?: boolean;
   sha256: string;
   size: number;
   download: string;
+  screenshots: string[];
+  readme?: string;
+  createdAt?: number;
+  updatedAt?: number;
+  rating: RatingSummary;
+  installs: number;
+  commentCount: number;
+};
+
+export type MarketDetail = MarketEntry & { comments: MarketComment[] };
+
+export type UploadInput = {
+  manifest: {
+    id: string;
+    name: string;
+    version: string;
+    description: string;
+    permissions: string[];
+    tags: string[];
+  };
+  category: string;
+  workerCode: string;
+  uiCode: string;
+  readme: string;
+  /** data URL 数组。 */
+  screenshots: string[];
 };
 
 export type MarketIndex = {
   format: string;
   generatedAt?: string;
+  categories?: MarketCategory[];
   plugins: MarketEntry[];
 };
 
@@ -76,4 +126,75 @@ export async function packageDigest(pkg: {
   const bytes = new TextEncoder().encode(text);
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+
+/** 取当前登录 token（写操作要带）。 */
+async function bearer(): Promise<string> {
+  const { kernel } = await import('./instance');
+  const transport = kernel.services.resolve<{
+    server: { connection: { apiConfig: { baseUrl: string; bearerToken: string | null; renewBearerToken?: (force: boolean) => Promise<string | null> } } } | null;
+  }>('transport');
+  const config = transport.server?.connection.apiConfig;
+  if (!config) throw new Error('尚未登录');
+  return (config.renewBearerToken ? await config.renewBearerToken(false) : null) ?? config.bearerToken ?? '';
+}
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const token = await bearer();
+  const response = await fetch(`${marketBase()}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify(body)
+  });
+  const data = (await response.json().catch(() => ({}))) as { error?: string };
+  if (!response.ok) throw new Error(data?.error ?? `请求失败（${response.status}）`);
+  return data as T;
+}
+
+export async function fetchDetail(id: string): Promise<MarketDetail> {
+  return getJson<MarketDetail>(`${marketBase()}/market/detail/${encodeURIComponent(id)}`);
+}
+
+export async function uploadPlugin(input: UploadInput): Promise<{ id: string; updated: boolean }> {
+  return postJson('/market/upload', input);
+}
+
+export async function ratePlugin(
+  pluginId: string,
+  stars: number
+): Promise<{ rating: RatingSummary; mine: number }> {
+  return postJson('/market/rate', { pluginId, stars });
+}
+
+export async function commentPlugin(
+  pluginId: string,
+  text: string
+): Promise<{ comment: MarketComment }> {
+  return postJson('/market/comment', { pluginId, text });
+}
+
+export async function deleteComment(pluginId: string, commentId: string): Promise<void> {
+  await postJson('/market/comment-delete', { pluginId, commentId });
+}
+
+/** 安装成功后报一次；同一账号同一插件服务端只计一次。 */
+export async function reportInstall(pluginId: string): Promise<void> {
+  try {
+    await postJson('/market/install-report', { pluginId });
+  } catch {
+    // 统计失败不该影响安装本身。
+  }
+}
+
+export async function withdrawPlugin(pluginId: string): Promise<void> {
+  await postJson('/market/withdraw', { pluginId });
+}
+
+/** 截图绝对地址（索引里给的是相对路径）。 */
+export function shotUrl(relative: string): string {
+  return `${marketBase()}${relative}`;
 }

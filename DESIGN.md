@@ -454,6 +454,32 @@ AI 接口与市场
 **界面**
 槽位树 + 模块（见第 5 节）。设置页四个 tab：常规、插件市场、**我的插件**、高级（插件开发文档，含接口表与可复制示例，另有「当前结构」导出实时槽位与模块）。
 
+**插件市场：官方与社区分级**
+
+官方插件仍从 `market/plugins/` 目录读（只读，上架靠放文件）。用户上传的存到**仓库外**的数据目录 `~/Servers/chatcraft/market-data/`（`community.json` + `shots/`），避免误提交用户内容。两者合并进同一索引 `ccmarket/2`。
+
+| 字段 | 说明 |
+|---|---|
+| `official` | 官方 true / 社区 false |
+| `category` | ui / tool / ai / protocol / integration / other |
+| `rating` | `{average, count, distribution[5]}` |
+| `installs` | 去重安装数（同账号同插件只算一次） |
+| `commentCount` | 评论条数 |
+| `screenshots` | 截图相对路径 |
+
+**写操作的安全约束**（都在服务端强制）：
+- 全部要 Bearer token，向 Chatto `GetViewer` 核实身份。**身份在 `user.profile` 里，不是 `user` 顶层**——取错了会一律 401。
+- 插件 id 必须反向域名格式；`top.chatcraft.*` 是官方保留命名空间；不能占用已有官方 id
+- 同一 id 只有原作者能更新，他人覆盖返回 403
+- 代码总量 ≤256 KB；截图 1~4 张、单张 ≤900 KB、只收 PNG/JPEG/WebP
+- 名称 2~40 字、说明 10~600 字、版本必须 x.y.z、评论 2~500 字
+- 只存储与分发，**绝不执行**用户上传的代码（执行发生在客户端沙箱里）
+- 写 JSON 串行化 + 临时文件 rename，避免并发互相覆盖
+
+**评分与评论**：一人一分可改（覆盖而非累加）；评论按时间倒序，只能删自己的；作者可下架自己的插件（连带删截图）。
+
+前端：`Stars.svelte`（展示/点选两态）、`PluginDetail.svelte`（截图灯箱、评分分布条、评论区）、`UploadPlugin.svelte`（表单，截图自动缩到 1280 长边转 JPEG）。市场页支持来源筛选、分类筛选、关键词搜索（名称/id/说明/标签/作者）与四种排序。
+
 **端到端加密（私聊）**
 
 Chatto 没有原生 E2EE，也没有密钥托管接口，所以全部在客户端做。只用浏览器 WebCrypto，不引第三方库。

@@ -97,6 +97,49 @@ market/
 
 > 匿名只影响展示：原始投票消息里仍带作者 id，能读历史的人理论上可还原。要真匿名需要服务端支持盲计票。
 
+## 社区插件
+
+用户可以在「设置 → 插件市场 → 上传插件」发布自己的插件。
+
+**必填**：id（反向域名）、名称、版本号（x.y.z）、功能说明（10~600 字）、分类、至少一张截图、worker.js 或 ui.html 之一。
+**可选**：标签（≤6 个）、详细说明（≤4000 字）、权限申请清单。
+
+社区插件标记为「社区」而非官方，**未经审核**。详情页会明确提示这一点，并列出它申请的权限。
+
+### 数据位置
+
+```
+~/Servers/chatcraft/market-data/
+  community.json    插件记录、评分、评论、安装计数
+  shots/            截图
+```
+
+放仓库外，不会被误提交。可用 `CHATCRAFT_MARKET_DATA` 覆盖。
+
+### 端点
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/market/index.json` | 合并索引（官方 + 社区） |
+| GET | `/market/detail/<id>` | 详情：评分分布、评论、截图 |
+| GET | `/market/plugins/<id>.ccplugin` | 取包 |
+| GET | `/market/shots/<name>` | 截图 |
+| POST | `/market/upload` | 上传或更新（需登录） |
+| POST | `/market/rate` | 打分 1~5（需登录，可改） |
+| POST | `/market/comment` | 评论（需登录） |
+| POST | `/market/comment-delete` | 删自己的评论 |
+| POST | `/market/install-report` | 安装计数（去重） |
+| POST | `/market/withdraw` | 下架自己的插件 |
+
+写操作都要 `Authorization: Bearer <token>`，服务端向 Chatto 核实身份。
+
+### 限制
+
+- 同一 id 只有原作者能更新
+- `top.chatcraft.*` 是官方保留命名空间
+- 代码 ≤256 KB，截图 ≤4 张且单张 ≤900 KB
+- 服务端只存储与分发，不执行任何用户代码
+
 ### 定制类
 
 **界面定制** `top.chatcraft.studio`：手动调各模块位置/大小/颜色，存命名方案。
