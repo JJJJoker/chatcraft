@@ -32,6 +32,7 @@ import RoomManage from './RoomManage.svelte';
 import { isChannelRoom } from './roomTitle';
 import SettingsEntry from './core/SettingsEntry.svelte';
 import Advanced from './settings/Advanced.svelte';
+import Client from './settings/Client.svelte';
 import General from './settings/General.svelte';
 import Market from './settings/Market.svelte';
 import Plugins from './settings/Plugins.svelte';
@@ -89,6 +90,7 @@ export function registerCoreModules(kernel: Kernel): void {
   add('core.settings', 'settings', Settings);
   add('core.settings.profile', 'settings.profile', Profile);
   add('core.settings.general', 'settings.general', General);
+  add('core.settings.client', 'settings.client', Client);
   add('core.settings.market', 'settings.market', Market);
   add('core.settings.plugins', 'settings.plugins', Plugins);
   add('core.settings.advanced', 'settings.advanced', Advanced);

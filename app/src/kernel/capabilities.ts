@@ -18,7 +18,8 @@ export type CapabilityId =
   | 'rooms.manage'
   | 'contacts.read'
   | 'storage'
-  | 'notify';
+  | 'notify'
+  | 'localdata';
 
 export type CapabilityInfo = {
   label: string;
@@ -86,6 +87,11 @@ export const CAPABILITIES: Record<CapabilityId, CapabilityInfo> = {
     label: '发送通知',
     description: '弹桌面通知（页面不在前台时）；不能读通知内容',
     risk: 'low'
+  },
+  localdata: {
+    label: '本地文件目录',
+    description: '在用户明确授权过的目录内读写文件（仅客户端可用）。不能自行选路径，只能请求用户选择',
+    risk: 'high'
   }
 };
 
@@ -114,7 +120,18 @@ const CALL_CAPABILITIES: Record<string, CapabilityId> = {
   'rooms.removeMember': 'rooms.manage',
   'rooms.startDM': 'messages.send',
   'contacts.search': 'contacts.read',
-  'notifications.notify': 'notify'
+  'notifications.notify': 'notify',
+  'localdata.isAvailable': 'localdata',
+  'localdata.list': 'localdata',
+  'localdata.request': 'localdata',
+  'localdata.revoke': 'localdata',
+  'localdata.check': 'localdata',
+  'localdata.write': 'localdata',
+  'localdata.read': 'localdata',
+  'localdata.writeJson': 'localdata',
+  'localdata.readJson': 'localdata',
+  'localdata.listFiles': 'localdata',
+  'localdata.remove': 'localdata'
 };
 
 export function capabilityForCall(target: string): CapabilityId | null {
@@ -139,7 +156,9 @@ const EVENT_CAPABILITIES: Record<string, CapabilityId> = {
   'attachment.uploaded': 'messages.read',
   'reaction.added': 'messages.read',
   'reaction.removed': 'messages.read',
-  'search.performed': 'messages.read'
+  'search.performed': 'messages.read',
+  'localdata.granted': 'localdata',
+  'localdata.revoked': 'localdata'
 };
 
 export function capabilityForEvent(type: string): CapabilityId | null {

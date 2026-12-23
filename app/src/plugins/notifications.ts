@@ -11,6 +11,7 @@
 
 import type { Server } from '@chatto/client';
 import { PushNotificationService } from '@chatto/client/types';
+import { shell } from '../kernel/shell';
 import type { Plugin } from '../kernel/plugins';
 
 export type NotificationSummary = {
@@ -41,6 +42,14 @@ export type NotificationsService = {
   disablePush(server: Server): Promise<void>;
   /** 当前是否已订阅 Web Push。 */
   pushEnabled(): Promise<boolean>;
+  /** 是否跑在客户端壳里（可用原生通知与角标）。 */
+  isNative(): boolean;
+  /** 更新 Dock / 任务栏角标；web 上退化为改标题。 */
+  syncBadge(server: Server): Promise<void>;
+  /** 客户端：关窗最小化到托盘。 */
+  minimizeToTray(enabled: boolean): Promise<boolean>;
+  /** 客户端：开机自启。 */
+  autostart(enabled: boolean): Promise<void>;
 };
 
 /** base64url → Uint8Array，applicationServerKey 要用。 */
@@ -90,8 +99,13 @@ export const notifications: Plugin = {
         return result === 'granted';
       },
       notify(_server: Server, title: string, body: string, roomId?: string) {
+        // 客户端：原生通知。窗口隐藏或在后台都能弹，这是相对 web 的核心优势。
+        if (shell.available()) {
+          void shell.notify(title, body, roomId).catch(() => {});
+          return;
+        }
         if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-        // 页面在前台时不打扰。
+        // 网页在前台时不打扰。
         if (typeof document !== 'undefined' && document.visibilityState === 'visible') return;
         const notification = new Notification(title, { body, tag: roomId ?? 'chatcraft' });
         notification.onclick = () => {
@@ -99,6 +113,29 @@ export const notifications: Plugin = {
           if (roomId) kernel.call('rooms.open', [roomId]);
           notification.close();
         };
+      },
+      isNative() {
+        return shell.available();
+      },
+      async syncBadge(server: Server) {
+        const count = server.notifications.unreadNotificationCount;
+        if (shell.available()) {
+          await shell.setBadge(count).catch(() => {});
+          return;
+        }
+        // 网页退化方案：标题前缀。
+        if (typeof document !== 'undefined') {
+          const base = document.title.replace(/^\(\d+\)\s*/, '');
+          document.title = count > 0 ? `(${count > 99 ? '99+' : count}) ${base}` : base;
+        }
+      },
+      async minimizeToTray(enabled: boolean) {
+        if (!shell.available()) throw new Error('这个设置只在客户端里可用');
+        return shell.setMinimizeToTray(enabled);
+      },
+      async autostart(enabled: boolean) {
+        if (!shell.available()) throw new Error('这个设置只在客户端里可用');
+        await shell.autostart(enabled);
       },
       async pushEnabled() {
         if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return false;
@@ -157,6 +194,7 @@ export const notifications: Plugin = {
       if (!server || payload.authorId === server.viewerId) return;
       const room = server.roomList.rooms.find((item) => item.id === payload.roomId);
       service.notify(server, room?.name ?? '新消息', payload.body.slice(0, 120), payload.roomId);
+      void service.syncBadge(server);
     });
 
     return () => offMessage?.();

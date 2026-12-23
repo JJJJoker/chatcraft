@@ -454,6 +454,18 @@ AI 接口与市场
 **界面**
 槽位树 + 模块（见第 5 节）。设置页四个 tab：常规、插件市场、**我的插件**、高级（插件开发文档，含接口表与可复制示例，另有「当前结构」导出实时槽位与模块）。
 
+**客户端原生能力（与 web 的差异化）**
+同一份前端，`kernel/shell.ts` 检测 Tauri 壳后启用原生通道。
+
+- 通知三层：客户端原生通知（窗口隐藏也能弹）→ 网页桌面通知 → Web Push。前端只调一个 `notify`，内部选通道。
+- 角标：macOS `set_badge_label`，其他平台 `set_badge_count`；同时更新托盘提示。网页退化为标题前缀。
+- 托盘常驻 + 关窗最小化（`WindowEvent::CloseRequested` 里 `prevent_close` + `hide`）+ 开机自启 + 单实例。
+- **本地数据目录**：用户经系统对话框自选路径，按「用途标签」授权，记录在 app config dir。读写三重校验（绝对路径、无 `..`、canonicalize 后包含性），挡符号链接逃逸；7 个 Rust 单元测试覆盖。
+- 插件可用 `chatcraft.localdata.*`，需 `localdata` 能力（高风险）。插件同样不能自己指定路径。
+- `localdata.*` 调用不前置 server 参数（不依赖会话），这是 RPC 网关里的一个特例分支。
+
+详见 CLIENT.md。
+
 **插件事件总线（ui ↔ worker）**
 插件的 worker 与 ui 没有直接通道。新增 `chatcraft.events.emit(type, payload)`，类型必须以「插件 id.」开头，宿主校验后广播到该插件的 worker 与所有 iframe。自有命名空间的事件订阅与发送不占额外能力（属内部通信，不涉及用户数据）；跨插件/内核事件仍走能力表。
 

@@ -673,9 +673,13 @@ export class PluginHost {
         const needed = capabilityForCall(target);
         if (!needed) throw new Error(`调用 ${target} 不对插件开放`);
         if (!this.#require(plugin, method, needed)) throw new Error(`未授权：${needed}`);
+        const callArgs = Array.isArray(args.args) ? args.args : [];
+        // 本地文件类服务不依赖会话，也不该被前置 server 参数。
+        if (target.startsWith('localdata.')) {
+          return kernel.call(target, callArgs);
+        }
         const server = kernel.services.resolve<Transport>('transport').server;
         if (!server) throw new Error('未登录');
-        const callArgs = Array.isArray(args.args) ? args.args : [];
         return kernel.call(target, [server, ...callArgs]);
       }
 

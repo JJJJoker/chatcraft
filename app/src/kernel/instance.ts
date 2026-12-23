@@ -8,6 +8,7 @@ import { createKernel } from './index';
 import { ui } from './ui.svelte';
 import { accounts } from '../plugins/accounts';
 import { attachments } from '../plugins/attachments';
+import { localData } from '../plugins/localdata';
 import { notifications } from '../plugins/notifications';
 import { profile } from '../plugins/profile';
 import { reactions } from '../plugins/reactions';
@@ -32,6 +33,7 @@ kernel.plugins.register(reactions);
 kernel.plugins.register(search);
 kernel.plugins.register(profile);
 kernel.plugins.register(notifications);
+kernel.plugins.register(localData);
 kernel.plugins.register(updates);
 kernel.plugins.register(defaultRenderers);
 

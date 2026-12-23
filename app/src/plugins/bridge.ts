@@ -117,7 +117,31 @@ self.chatcraft = {
     get: (key, fallback) => __call('storage.get', { key, fallback }),
     set: (key, value) => __call('storage.set', { key, value }),
     remove: (key) => __call('storage.remove', { key })
-  }
+  },
+  /**
+   * 本地文件目录（仅客户端可用，需要 localdata 授权）。
+   * 路径必须由用户在系统对话框里选定：request() 会弹框，插件不能自己指定路径。
+   */
+  localdata: {
+    available: () => __call('call', { target: 'localdata.isAvailable', args: [] }),
+    list: () => __call('call', { target: 'localdata.list', args: [] }),
+    request: (label, title) => __call('call', { target: 'localdata.request', args: [label, title] }),
+    revoke: (label) => __call('call', { target: 'localdata.revoke', args: [label] }),
+    check: (label) => __call('call', { target: 'localdata.check', args: [label] }),
+    write: (label, relative, contents) =>
+      __call('call', { target: 'localdata.write', args: [label, relative, contents] }),
+    read: (label, relative) => __call('call', { target: 'localdata.read', args: [label, relative] }),
+    writeJson: (label, relative, value) =>
+      __call('call', { target: 'localdata.writeJson', args: [label, relative, value] }),
+    readJson: (label, relative, fallback) =>
+      __call('call', { target: 'localdata.readJson', args: [label, relative, fallback] }),
+    listFiles: (label, relative) =>
+      __call('call', { target: 'localdata.listFiles', args: [label, relative ?? ''] }),
+    remove: (label, relative) => __call('call', { target: 'localdata.remove', args: [label, relative] })
+  },
+  /** 桌面通知（需要 notify 授权）。客户端走原生，网页走浏览器。 */
+  notify: (title, body, roomId) =>
+    __call('call', { target: 'notifications.notify', args: [title, body, roomId] })
 };
 `;
 
@@ -233,7 +257,31 @@ window.chatcraft = {
     get: (key, fallback) => __call('storage.get', { key, fallback }),
     set: (key, value) => __call('storage.set', { key, value }),
     remove: (key) => __call('storage.remove', { key })
-  }
+  },
+  /**
+   * 本地文件目录（仅客户端可用，需要 localdata 授权）。
+   * 路径必须由用户在系统对话框里选定：request() 会弹框，插件不能自己指定路径。
+   */
+  localdata: {
+    available: () => __call('call', { target: 'localdata.isAvailable', args: [] }),
+    list: () => __call('call', { target: 'localdata.list', args: [] }),
+    request: (label, title) => __call('call', { target: 'localdata.request', args: [label, title] }),
+    revoke: (label) => __call('call', { target: 'localdata.revoke', args: [label] }),
+    check: (label) => __call('call', { target: 'localdata.check', args: [label] }),
+    write: (label, relative, contents) =>
+      __call('call', { target: 'localdata.write', args: [label, relative, contents] }),
+    read: (label, relative) => __call('call', { target: 'localdata.read', args: [label, relative] }),
+    writeJson: (label, relative, value) =>
+      __call('call', { target: 'localdata.writeJson', args: [label, relative, value] }),
+    readJson: (label, relative, fallback) =>
+      __call('call', { target: 'localdata.readJson', args: [label, relative, fallback] }),
+    listFiles: (label, relative) =>
+      __call('call', { target: 'localdata.listFiles', args: [label, relative ?? ''] }),
+    remove: (label, relative) => __call('call', { target: 'localdata.remove', args: [label, relative] })
+  },
+  /** 桌面通知（需要 notify 授权）。客户端走原生，网页走浏览器。 */
+  notify: (title, body, roomId) =>
+    __call('call', { target: 'notifications.notify', args: [title, body, roomId] })
 };
 `;
 

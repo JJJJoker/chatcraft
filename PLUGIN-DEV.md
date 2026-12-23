@@ -68,6 +68,7 @@ manifest.permissions 里申请的能力，启用前由你逐项授权。没有�
 | contacts.read | 读取好友、搜索用户 | 中 |
 | storage | 读写插件自己的本地存储 | 低 |
 | notify | 弹桌面通知（只能发，不能读通知内容） | 低 |
+| localdata | 在用户授权过的目录内读写文件（仅客户端）；不能自行选路径 | 高 |
 
 ## 可以挂在哪里
 
@@ -130,6 +131,36 @@ await chatcraft.modules.hide('core.action.new-group');
 const undo = await chatcraft.modules.resize('core.sidebar', { width: '340px' });
 // ……用户点「还原」
 await undo();
+```
+
+## 客户端能力
+
+网页版与客户端跑同一份代码。客户端多了原生通知、托盘常驻、角标、开机自启，以及本地文件目录。用 chatcraft.localdata.available() 判断当前是否可用。
+
+| 能力 | 网页版 | 客户端 |
+|---|---|---|
+| 页面开着时通知 | 支持 | 支持 |
+| 关掉页面后收消息 | 需 Web Push | 托盘常驻直接收 |
+| 系统级通知 | 浏览器代理 | 原生 |
+| Dock / 任务栏角标 | 只能改标题 | 真实角标 |
+| 本地文件目录 | 不支持 | 自选路径读写 |
+
+本地目录的授权模型：插件声明一个用途标签，调 request() 弹系统对话框让用户自己选路径，确认后记录授权。插件不能凭空指定路径。读写只接受相对路径，且校验落在授权目录内。
+
+```js
+// 需要 localdata 能力（高风险）
+const ok = await chatcraft.localdata.available();
+if (!ok) return; // 网页版不可用
+
+const dir = await chatcraft.localdata.request('com.example.export', '选择导出目录');
+if (!dir) return; // 用户取消
+
+await chatcraft.localdata.writeJson(dir.label, 'data.json', { hello: 1 });
+const back = await chatcraft.localdata.readJson(dir.label, 'data.json', {});
+const files = await chatcraft.localdata.listFiles(dir.label);
+
+// 桌面通知（需要 notify 能力）
+await chatcraft.notify('标题', '正文', roomId);
 ```
 
 ## 官方插件市场

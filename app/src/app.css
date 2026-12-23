@@ -1273,3 +1273,61 @@ small {
 .sidebar-footer {
   flex: none;
 }
+
+/* ===== 客户端设置 ===== */
+.dir-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius);
+  flex-wrap: wrap;
+}
+
+.dir .mono {
+  font-size: 11px;
+  word-break: break-all;
+  margin: 2px 0 0;
+}
+
+.field.grow {
+  flex: 1;
+  min-width: 160px;
+}
+
+.self-end {
+  align-self: end;
+}
+
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.compare th,
+.compare td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--cc-border);
+}
+
+.compare th {
+  color: var(--cc-muted);
+  font-weight: 500;
+}
+
+.settings-panel h4 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+}
