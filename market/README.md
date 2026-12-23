@@ -1,6 +1,6 @@
 # ChatCraft 官方插件市场
 
-服务端只读市场：客户端浏览索引、下载包、核对 sha256、安装并热加载。
+插件市场：官方目录只读 + 社区上传可写。客户端浏览索引、下载包、核对 sha256、安装并热加载。
 
 **公网地址**：<https://yuntan.tth-test.top/market/index.json>
 
@@ -22,7 +22,7 @@ market/
 | `GET /market/index.json` | 全部插件的元信息 + sha256 + 下载地址 |
 | `GET /market/plugins/<id>.ccplugin` | 单个插件包（JSON：manifest + workerCode + uiCode + sha256） |
 
-只读。上架靠往 `plugins/` 放目录，不开放网络写接口。
+官方目录只读，上架靠往 `plugins/` 放目录。社区插件走网络上传接口（见下方「社区插件」）。
 
 ## 完整性
 

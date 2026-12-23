@@ -20,7 +20,8 @@ site/
 | 特点 | `#features` | 插件系统、CEP 协议、跨设备同步、客户端独有能力 |
 | 架构 | `#architecture` | 分层架构动图 + 插件生命周期动图 |
 | 理念 | `#philosophy` | 六条设计原则 |
-| 展示 | `#showcase` | 六张真实截图 + 移动端说明 |
+| 生态 | `#ecosystem` | 官方/社区分级、自助发布、评分评论、市场截图 |
+| 展示 | `#showcase` | 九张真实截图 + 移动端说明 |
 | 开始 | `#start` | 试用 / 下载 / 部署 / 写插件四个入口 + 最小插件代码 |
 | 限制 | — | 诚实列出已知限制 |
 
@@ -39,7 +40,9 @@ site/
 展示图从 `docs/screenshots/` 拷来。重新采集后同步一次：
 
 ```bash
-cp docs/screenshots/{style-aurora,style-wechat,style-zen,style-terminal,poll-tally,sentinel-hits,mobile-chat,market}.png site/assets/
+cp docs/screenshots/{style-aurora,style-wechat,style-zen,style-terminal,poll-tally,sentinel-hits,mobile-chat,market-list,e2ee-chat,e2ee-panel,market-reviews}.png site/assets/
+# market-list.png 在官网里叫 market.png
+cp docs/screenshots/market-list.png site/assets/market.png
 ```
 
 ## 与应用的关系

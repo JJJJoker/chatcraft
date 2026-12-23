@@ -307,3 +307,14 @@ figure.lifecycle svg { width: 100%; height: auto; display: block; }
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* 生态区的宽截图 */
+.wide-shot {
+  margin: 28px 0 16px;
+  max-width: 100%;
+}
+
+.wide-shot img {
+  width: 100%;
+  height: auto;
+}

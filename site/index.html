@@ -37,6 +37,7 @@
     <a href="#features">特点</a>
     <a href="#architecture">架构</a>
     <a href="#philosophy">理念</a>
+    <a href="#ecosystem">生态</a>
     <a href="#showcase">展示</a>
     <a href="#start">开始</a>
   </nav>
@@ -72,7 +73,7 @@
     <dl class="stats">
       <div><dt>7</dt><dd>官方示例插件</dd></div>
       <div><dt>2</dt><dd>运行时依赖</dd></div>
-      <div><dt>14</dt><dd>端到端测试套件</dd></div>
+      <div><dt>21</dt><dd>端到端测试套件</dd></div>
       <div><dt>0</dt><dd>独立移动端分支</dd></div>
     </dl>
   </div>
@@ -240,6 +241,7 @@
           <li>社区上传：评分、评论、安装统计</li>
           <li>11 项能力，按风险分级</li>
           <li>插件间用命名空间事件协作</li>
+          <li>按分类与关键词搜索，评分评论排序</li>
         </ul>
       </article>
 
@@ -463,6 +465,40 @@
   </div>
 </section>
 
+<!-- ============ 生态 ============ -->
+<section id="ecosystem" class="band">
+  <div class="wrap">
+    <h2>插件生态</h2>
+    <p class="section-lede">
+      市场分<strong>官方</strong>与<strong>社区</strong>两级。官方由项目维护；社区由用户上传，未经审核——卡片上有明确标记，详情页列出完整权限清单。
+    </p>
+
+    <div class="cards three">
+      <article class="card">
+        <h3>自助发布</h3>
+        <p>填 id、名称、版本、功能说明、分类，传代码与截图即可发布，不需要联系维护者。同一个 id 只有你能更新。</p>
+      </article>
+      <article class="card">
+        <h3>评分与评论</h3>
+        <p>五星制，一人一分可改。评分分布条、评论区、按账号去重的安装计数——都是真实数据，不刷量。</p>
+      </article>
+      <article class="card">
+        <h3>找得到</h3>
+        <p>六类分类（界面／工具／AI 功能／协议扩展／集成／其他），关键词搜索覆盖名称、说明、标签、作者，四种排序。</p>
+      </article>
+    </div>
+
+    <figure class="shot wide-shot">
+      <img src="assets/market.png" alt="插件市场列表" loading="lazy" />
+      <figcaption>官方与社区分级、版本、星级、安装数、分类一目了然</figcaption>
+    </figure>
+
+    <p class="hint">
+      服务端只存储与分发，<strong>不执行任何用户代码</strong>。执行发生在安装者的客户端沙箱里，受逐项能力授权约束。
+    </p>
+  </div>
+</section>
+
 <!-- ============ 展示 ============ -->
 <section id="showcase" class="band">
   <div class="wrap">
@@ -493,6 +529,14 @@
       <figure class="shot">
         <img src="assets/e2ee-chat.png" alt="端到端加密私聊" loading="lazy" />
         <figcaption><b>端到端加密</b>私聊正文只有双方能读，服务器只存密文</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/market-reviews.png" alt="插件评分与评论" loading="lazy" />
+        <figcaption><b>社区市场</b>五星评分、分布条、评论；用户上传自己的插件</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/e2ee-panel.png" alt="端到端加密安全码" loading="lazy" />
+        <figcaption><b>安全码核对</b>离线比对数字，排除中间人</figcaption>
       </figure>
       <figure class="shot">
         <img src="assets/sentinel-hits.png" alt="关键词哨兵" loading="lazy" />
@@ -540,7 +584,7 @@
       </article>
       <article class="start-card">
         <h3>写个插件</h3>
-        <p>最小例子只有几行。四套官方风格插件的源码可以直接照着改。</p>
+        <p>最小例子只有几行。写完在市场页自助上传，填名称、说明、版本与截图即可发布。</p>
         <a class="ghost full" href="https://github.com/JJJJoker/chatcraft/blob/main/PLUGIN-DEV.md" target="_blank" rel="noreferrer">插件开发文档</a>
         <p class="hint">应用内「设置 → 高级」有同一份文档。</p>
       </article>
@@ -574,6 +618,8 @@ chatcraft.modules.register({
       <li><b>匿名投票只影响展示</b>原始消息仍带作者 id，能读历史的人理论上可还原。</li>
       <li><b>移动端原生壳未建</b>目前走 PWA；命令层对 iOS/Android 同样可用，出包需要签名证书。</li>
       <li><b>线程与消息编辑 UI 未接</b>SDK 已支持，界面还没做。</li>
+      <li><b>社区插件未经审核</b>由用户上传，安装前请看清权限清单；代码在客户端沙箱里运行。</li>
+      <li><b>E2EE 没有前向保密</b>每会话一把固定密钥；公钥经服务端分发，须核对安全码排除中间人。</li>
     </ul>
   </div>
 </section>

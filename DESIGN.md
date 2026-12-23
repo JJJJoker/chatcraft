@@ -332,7 +332,13 @@ inline 模式的硬约束：不得访问 `document` 全局、不得自行创建 
 
 ## 8. 加密
 
-Chatto 是服务端加密（at-rest + crypto-shredding），不是端到端。方案：**E2EE 作为可选插件**（`e2ee`，Double Ratchet 或 MLS），默认关闭。开启后服务端搜索失效、助手需作为显式授权的受信设备入群。【事实】MLS 在 Matrix 侧（MSC4256）停滞一年多，不要把设计押在 MLS 上。
+Chatto 是服务端加密（at-rest + crypto-shredding），不是端到端。
+
+**已实现（私聊）**：`e2ee` 官方插件，ECDH P-256 + HKDF-SHA256 + AES-256-GCM，口令 PBKDF2 包裹私钥，随账号同步。详见第 15 节。默认关闭，按会话开启。开启后服务端搜索与通知预览失效。
+
+**未做**：群聊 E2EE（成员进出要轮换密钥）、前向保密（Double Ratchet）、附件加密。【事实】MLS 在 Matrix 侧（MSC4256）停滞一年多，不要把设计押在 MLS 上。
+
+助手若要读加密会话，必须作为显式授权的受信设备加入——不能靠服务端代读。
 
 ---
 
@@ -359,6 +365,8 @@ Chatto 是服务端加密（at-rest + crypto-shredding），不是端到端。�
 | M1 全插件化内核 | 6–8 周 | 覆盖/包装/接管/挂钩四机制 + 双轨渲染 + 沙箱 + 能力授权 + 测试台 | 越权测试全被 RPC 网关拦住；恢复模式可用；inline 模式约束生效 |
 | M2 AI-native + 助手 | 6–8 周 | 语义树 + 内建 MCP Server + BYOK 助手（云端 + 本地模型）+ 触发器 | 外部脚本经 MCP 完成「搜→读→点按钮→dry-run 发送」；红队注入测试不越权 |
 | M3 市场 | 8–10 周 | registry + 签名 + 流水线 + 审核后台 + 插件工坊 | 恶意样例（外联/越权/rug pull/覆盖冲突）被拦 |
+
+> M3 已部分落地：官方目录 + 社区上传 + 评分评论 + 分类搜索 + sha256 校验。**签名体系与人工审核后台仍未做**——社区插件目前明确标注「未经审核」。
 | M4 移动 + Web | 并行 | Tauri mobile 或原生壳；内核→WASM | 四套 WebView 回归通过 |
 | M5 可选 | 视需求 | `transport.campfire` 兼容层；或评估换服务端（CEP 不变） | 跨服务端迁移后插件消息仍可还原 |
 
@@ -425,7 +433,7 @@ AI 接口与市场
 
 ---
 
-## 15. 实现现状（v0.2，2026-12-23）
+## 15. 实现现状（v0.4，2026-12-23）
 
 代码在 `chatcraft/app`，运行方式见 `chatcraft/app/README.md`，公网部署见 `chatcraft/deploy/README.md`。
 **已上线**：<https://yuntan.tth-test.top/chatcraft/>（服务在本机，远程 nginx + SSH 反向隧道只做入口）。
@@ -435,13 +443,13 @@ AI 接口与市场
 
 **第三方插件系统**
 - 插件 = manifest（JSON）+ worker（逻辑）+ ui（界面）。逻辑跑在 Worker（禁 fetch / XHR / WebSocket / importScripts），界面跑在 `sandbox="allow-scripts"` 的 srcdoc iframe（CSP `default-src 'none'`）。两者都只有 `chatcraft` 桥。
-- **能力授权**：10 项 capability（`ui.modules` / `ui.renderers` / `ui.theme` / `ui.automation` / `messages.read` / `messages.send` / `rooms.read` / `rooms.manage` / `contacts.read` / `storage`）。manifest 申请，用户逐项授予；RPC 网关逐次校验并写 `plugin.audit` 事件。允许部分授权：只给改界面、不给读消息是正常用法。
+- **能力授权**：13 项 capability（`ui.modules` / `ui.layout` / `ui.renderers` / `ui.theme` / `ui.automation` / `messages.read` / `messages.send` / `rooms.read` / `rooms.manage` / `contacts.read` / `storage` / `notify` / `localdata`）。manifest 申请，用户逐项授予；RPC 网关逐次校验并写 `plugin.audit` 事件。允许部分授权：只给改界面、不给读消息是正常用法。
 - **热加载**：启用创建沙箱、关闭销毁并撤销全部贡献（模块 / 渲染器 / 订阅 / 主题）、重新加载按当前源码重建，都不用刷新页面。列表与授权按账号存本地，换设备登录同一账号看到同一份。
 - **底层不暴露**：插件只能拿到语义（会话、消息、成员），拿不到宿主对象、网络、驱动与通信协议；开发文档也不描述它们。
 - 模块 id 必须带插件前缀；渲染错误由 `svelte:boundary` 隔离。
 
-**官方插件市场**（`market/`）
-服务端只读市场：`GET /market/index.json` 列插件，`GET /market/plugins/<id>.ccplugin` 取包。包与索引都带 sha256（规则：manifest JSON + worker + ui，换行分隔），客户端下载后重算核对，不一致拒绝安装。**不是签名**，没有私钥体系。上架靠往目录放文件，不开放网络写接口。
+**插件市场**（`market/`，官方目录 + 社区上传）
+市场分两部分：**官方目录只读**（`market/plugins/`，上架靠放文件），**社区可写**（用户上传，见下节）。`GET /market/index.json` 列合并索引，`GET /market/plugins/<id>.ccplugin` 取包。包与索引都带 sha256（规则：manifest JSON + worker + ui，换行分隔），客户端下载后重算核对，不一致拒绝安装。**不是签名**，没有私钥体系。
 
 首个官方插件 **界面定制 `top.chatcraft.studio`**：调模块位置 / 大小 / 颜色，存成命名方案，随插件启用自动恢复；四套配色预设。申请 `ui.modules` / `ui.layout` / `ui.theme` / `storage`。
 
@@ -607,7 +615,7 @@ Chatto 的 `AdminPermissionService` 用 `room.manage` 鉴权。原来的 `grant-
 **侧边栏槽位包裹层**
 `sidebar.actions` / `sidebar.tabs` / `sidebar.footer` 各包一层带语义类名的容器（`.sidebar-actions` / `.sidebar-tabs-slot` / `.sidebar-footer`），插件才能稳定定位并改造布局。包裹层默认透明传递弹性，不影响原布局。终端风格插件把侧栏改成顶部横条就靠这些类名。
 
-**官方插件示例（6 个）**
+**官方插件示例（7 个）**
 风格类 4 个（极光玻璃 / 微信风格 / 禅意纸感 / 终端风格），工具类 1 个（关键词哨兵），定制类 1 个（界面定制）。风格类证明「布局也能被插件改」，工具类证明「纯逻辑插件能订阅事件并调用能力」。
 
 **常驻群聊模式**

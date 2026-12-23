@@ -30,7 +30,9 @@
 
 Hero 区的动图演示了核心机制：**同一条消息在三种客户端呈现三种形态**——装了插件的看到可点选卡片，没装的看到文本，终端风格插件渲染成命令行样式。
 
-架构区有两张动图：分层数据流与插件生命周期。
+架构区有两张动图：分层数据流与插件生命周期。另有「插件生态」区块讲官方与社区分级、自助发布与评分机制。
+
+![官网插件生态区](docs/screenshots/site-ecosystem.png)
 
 | 分层架构 | 插件的一生 |
 |---|---|
@@ -445,7 +447,7 @@ app/                  前端（Vite + Svelte 5 + TypeScript）
   src-tauri/          桌面壳（原生通知、托盘、本地目录）
   public/             PWA manifest、图标、Service Worker
 site/                 官方网站（静态页 + SVG 动图，挂在 /chatcraft/）
-market/               官方插件市场（只读服务 + 7 个示例插件）
+market/               插件市场（7 个官方示例 + 社区上传服务）
 deploy/               网关、nginx 片段、部署脚本
 docs/screenshots/     本文档用到的截图
 ```
@@ -480,7 +482,7 @@ docs/screenshots/     本文档用到的截图
 以及几个已知限制：
 
 - **群名片目前只影响自己的显示**。要让群成员互相看到名片，需要服务端支持 per-room display name，Chatto 的 Room 没有这个字段。
-- **没有端到端加密**。服务端落盘加密不等于 E2EE，服务器能看到明文。
+- **端到端加密只覆盖私聊正文**。群聊与附件仍是明文；加密私聊需双方开启并核对安全码。
 - **账号同步借「与自己的私聊」承载快照**，因为 Chatto 没有通用 KV 接口。会在该房间留下系统消息（已从会话列表隐藏）。
 - **移动端原生壳工程还没建**，目前走 PWA。命令层对 iOS/Android 同样可用，出包需要各平台签名证书。
 - 线程 UI、消息编辑/撤回 UI 还没接（SDK 已支持）。
@@ -492,7 +494,7 @@ docs/screenshots/     本文档用到的截图
 - 前端：Svelte 5（runes）+ TypeScript + Vite
 - 桌面：Tauri 2（notification / dialog / autostart / single-instance）
 - 后端：Chatto 0.6.1（Go，嵌入式 NATS JetStream）
-- 测试：13 套 puppeteer 端到端脚本 + 7 个 Rust 单元测试
+- 测试：21 套 puppeteer 端到端脚本 + 7 个 Rust 单元测试 + 密码学单元测试
 
 ## 许可
 

@@ -15,7 +15,7 @@
 本机 gateway.mjs :13700
    ├─ /chatcraft/*  → app/dist 静态文件（SPA 回退）
    └─ API 前缀      → 本机 Chatto 127.0.0.1:4000（含 WebSocket 裸 TCP 转发）
-   └─ /market/*     → 官方插件市场（只读，见 ../market/README.md）
+   └─ /market/*     → 插件市场（官方只读 + 社区可写，见 ../market/README.md）
 ```
 
 ## 为什么 API 也在根路径

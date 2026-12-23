@@ -63,14 +63,16 @@ manifest.permissions 里申请的能力，启用前由你逐项授权。没有�
 | ui.automation | 注册自动化节点 | 低 |
 | messages.read | 订阅消息事件、读取会话 | 高 |
 | messages.send | 发送消息、发起私聊 | 高 |
-| messages.history(roomId, { pages }) | 读一段历史做聚合（如投票统计），只回正文与作者 | messages.read |
-| chatcraft.whoami() | 当前登录者身份（不需额外授权） | — |
 | rooms.read | 订阅房间事件、读取会话与成员 | 中 |
 | rooms.manage | 建群、改群名、邀请与移除成员 | 高 |
 | contacts.read | 读取好友、搜索用户 | 中 |
 | storage | 读写插件自己的本地存储 | 低 |
 | notify | 弹桌面通知（只能发，不能读通知内容） | 低 |
 | localdata | 在用户授权过的目录内读写文件（仅客户端）；不能自行选路径 | 高 |
+
+messages.read 同时覆盖 messages.history（读一段历史做聚合）。chatcraft.whoami() 查自己的身份，不占额外能力。
+
+敏感输入（密码、加密口令）标记为 sensitive：语义树里不带值、不接受自动化写入。插件与 AI 都拿不到。
 
 ## 可以挂在哪里
 
@@ -165,13 +167,34 @@ const files = await chatcraft.localdata.listFiles(dir.label);
 await chatcraft.notify('标题', '正文', roomId);
 ```
 
-## 官方插件市场
+## 插件市场与发布
 
-设置 → 插件市场里可以浏览官方插件，一键下载安装并热加载。下载后先核对 sha256，与发布时不一致就拒绝安装。
+设置 → 插件市场。分官方与社区两级：官方由项目维护，社区由用户上传、未经审核。下载后先核对 sha256，不一致就拒绝安装。
 
-- 官方示例「界面定制」：调各个模块的位置、大小、颜色，存成自己的界面方案，随插件启用自动恢复。
-- 安装时会一并授予 manifest 申请的能力；你可以随时在「插件」tab 里改授权或关闭。
-- 想让自己的插件上架，把 manifest / worker / ui 三段交给维护者放进市场目录即可。
+- 每个条目显示版本号、五星评分与人数、安装次数、评论数、分类、标签、作者。
+- 可按来源与分类筛选，按名称／id／说明／标签／作者搜索，四种排序。
+- 点「详情」看截图、详细说明、权限清单、评分分布与评论区。
+- 安装时一并授予 manifest 申请的能力，随时可在「插件」tab 改授权或关闭。
+
+发布你自己的插件：点市场页右上「上传插件」填表提交，不需要联系维护者。
+
+| 必填字段 | 要求 |
+|---|---|
+| id | 反向域名格式，如 com.yourname.coolplugin；top.chatcraft.* 是官方保留命名空间 |
+| 名称 | 2~40 字 |
+| 版本号 | x.y.z，可带 -beta.1 之类后缀 |
+| 功能说明 | 10~600 字，写清做什么、怎么用、有什么限制 |
+| 分类 | 界面 / 工具 / AI 功能 / 协议扩展 / 集成 / 其他 |
+| 截图 | 1~4 张，自动缩到长边 1280 转 JPEG，单张 ≤900 KB |
+| 代码 | worker.js 或 ui.html 至少一个，总量 ≤256 KB |
+
+- 可选：标签（≤6 个）、详细说明（≤4000 字）、权限申请清单。
+- 同一个 id 只有你能更新；别人试图覆盖会被拒。更新就是再提交一次同 id。
+- 你可以在详情页「下架」自己发布的插件。
+- 服务端只存储与分发，不执行你的代码。执行发生在安装者的客户端沙箱里。
+- 只申请真正需要的权限——安装者会看到完整清单。
+
+评分与评论：任何登录用户可打 1~5 星、写评论（2~500 字）。一人一分，改了覆盖旧分而不累加。评论只能删自己的。安装计数按账号去重。
 
 ## 消息呈现、主题与存储
 
@@ -263,6 +286,9 @@ chatcraft.events.on('com.example.hello.apply', async () => {
 | rooms.join / rooms.leave | [roomId] | rooms.manage |
 | rooms.searchUsers / contacts.search | [query] | contacts.read |
 | rooms.userByLogin | [login] | contacts.read |
+| rooms.visibility | [roomId] | rooms.read |
+| rooms.setVisibility | [roomId, 'public' \| 'private' \| 'secret'] | rooms.manage |
+| messages.history | [roomId, { pages? }] | messages.read |
 
 ```js
 await chatcraft.call('messages.send', [roomId, '你好，这是一条插件发的消息']);
@@ -275,6 +301,17 @@ await chatcraft.call('messages.send', [roomId, '你好，这是一条插件发�
 - 重新加载：改完代码粘贴回去点「重新加载」，立即用新代码重建沙箱，不用刷新页面。
 - 插件列表、授权、主题设置与插件数据（界面方案等）随账号同步，换设备登录同一账号自动恢复。
 - 同一台设备上切换账号互不干扰；同步状态可在「设置 → 常规」查看，也能手动立即同步。
+
+## 加密会话与群可见性
+
+私聊可以开启端到端加密。开启后你读到的 body 是密文信封，不是明文——messages.history 与实时事件都一样。
+
+- 想显示明文要注册渲染器接管 top.chatcraft.e2ee.message，但官方已内置，通常不需要重复做。
+- 不要把加密正文写进自己的存储或发往别处。用户开启加密就是不想让内容离开这两台设备。
+- 依赖明文的功能（关键词匹配、统计、摘要）在加密会话里天然失效，请在界面里明确说明而不是静默出错。
+- 判断某会话是否加密：看消息体里有没有 top.chatcraft.e2ee.message 信封。
+
+群分公开／私密／隐秘三级。私密与隐秘群不出现在 rooms.directory 的结果里——这是服务端按权限过滤的，不是 bug。做「全群统计」类功能时只能覆盖当前用户有权看到的群。
 
 ## 安全边界
 
