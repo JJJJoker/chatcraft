@@ -1,6 +1,8 @@
-# v0.2.0-preview
+# v0.2.0-preview 说明
 
-**这是预览版，不是稳定发行版。** 支持范围与已知限制写在下面，请先读完再装。
+**这是预览标签，不提供预编译包。** 未做代码签名与公证，所以不发布二进制以免 Gatekeeper 麻烦。要装客户端请按 [CLIENT.md](CLIENT.md) 自行构建。
+
+下面是这个标签的支持范围与已知限制。
 
 ## 支持范围
 
@@ -45,13 +47,13 @@
 - **传输层只有一套实现**（Chatto）。可替换是设计目标，尚无第二个适配器验证。
 - **群名片只影响自己显示**（Chatto 无 per-room display name 字段）。
 - 线程 UI、消息编辑/撤回 UI 未接（SDK 已支持）。
-- macOS 包**未签名未公证**，首次打开需在「系统设置 → 隐私与安全性」里放行。
+- **不提供预编译包**：未做代码签名与公证。自行构建的产物同样未签名。
 
 ## 怎么装
 
 **Web**：打开 <https://yuntan.tth-test.top/chatcraft/app/> 即可。注意该演示依赖维护者本机服务与 SSH 隧道，不是高可用部署。
 
-**macOS**：下载 `.dmg`，拖进「应用程序」。未签名，首次打开会被 Gatekeeper 拦，需手动放行。
+**macOS / Windows / Linux**：按 [CLIENT.md](CLIENT.md) 自行构建。需要 Rust 与 Node。
 
 **自建**：见仓库 `deploy/README.md`。需要 Chatto 二进制、Node、以及一个反代入口。
 

@@ -171,8 +171,8 @@
     <a class="ghost-link" href={`https://github.com/${REPO.owner}/${REPO.name}`} target="_blank" rel="noreferrer">
       GitHub 仓库
     </a>
-    <a class="ghost-link" href={`https://github.com/${REPO.owner}/${REPO.name}/releases`} target="_blank" rel="noreferrer">
-      全部版本
+    <a class="ghost-link" href={`https://github.com/${REPO.owner}/${REPO.name}/blob/main/CLIENT.md`} target="_blank" rel="noreferrer">
+      构建说明
     </a>
   </div>
   <p class="hint">

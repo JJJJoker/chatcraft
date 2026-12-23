@@ -4,6 +4,42 @@
 
 设置 → **客户端** tab 会显示当前形态；网页版在那里能看到能力对比表。
 
+## 自己构建客户端
+
+**目前不提供预编译包**——没做代码签名与公证，发出去会被 Gatekeeper / SmartScreen 拦，反而更麻烦。自己构建几分钟就好。
+
+### 前置
+
+| 项 | 说明 |
+|---|---|
+| Node | 20+ |
+| Rust | stable（`rustup` 装即可） |
+| macOS | Xcode Command Line Tools |
+| Windows | WebView2（Win11 自带）+ MSVC 构建工具 |
+| Linux | `webkit2gtk-4.1`、`libayatana-appindicator3` 等，见 Tauri 官方前置清单 |
+
+### 步骤
+
+```bash
+cd app
+npm install
+
+# 客户端版用根 base（不是部署版的 /chatcraft/app/）
+npx vite build
+
+export PATH="$HOME/.cargo/bin:$PATH"
+npx tauri build
+```
+
+产物在 `app/src-tauri/target/release/bundle/`：macOS 出 `.app` 与 `.dmg`，Windows 出 `.msi`/`.exe`，Linux 出 `.deb`/`.AppImage`。
+
+### 注意
+
+- **构建完记得再跑一次部署版构建**（`npx vite build --base=/chatcraft/app/`），否则线上前端的资源路径会错。
+- 自己构建的产物同样未签名。macOS 首次打开要在「系统设置 → 隐私与安全性」里放行。
+- 客户端默认连 `https://yuntan.tth-test.top`；要连自己的服务改 `app/src/ui/serverUrl.ts` 的 `PUBLIC_SERVER`，或登录时手填服务器地址。
+- 路径校验有 7 个 Rust 单元测试：`cd app/src-tauri && cargo test --lib`。
+
 ## 能力对比
 
 | 能力 | 网页版 | 客户端 |

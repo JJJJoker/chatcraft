@@ -1,5 +1,10 @@
 # 更新机制
 
+> **当前没有发布 GitHub Release**，所以「检查更新」会回退到读最新 tag，或提示暂时连不上。
+> 这是预期行为，不是故障。不提供预编译包的原因：未做代码签名与公证。
+> 要装客户端请按 [CLIENT.md](CLIENT.md) 自行构建。
+
+
 三端都从 **GitHub Releases** 取版本信息，逻辑同一份（`app/src/plugins/updates.ts`）。
 
 ## 用户视角
