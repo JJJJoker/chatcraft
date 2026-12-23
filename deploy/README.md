@@ -22,6 +22,33 @@
 
 `@chatto/client` 用绝对路径（`/api/connect`、`/auth/login`、`/api/realtime`），且密码登录要求服务器地址不带路径。所以 Chatto 不能挂在 `/chatcraft` 子路径下。做法是：公网只暴露 `/chatcraft` 这一个页面前缀，客户端硬编码的那几个 API 前缀同样经隧道回到本机网关，由网关转给本机 Chatto。**Chatto 本身不直接对外**。
 
+## 密钥与一键部署
+
+两把密钥，与 bit-workshop 共用：
+
+| 用途 | 密钥 | 说明 |
+|---|---|---|
+| GitHub 推送 | `~/.ssh/id_ed25519` | `~/.ssh/config` 里 `Host github.com` 已绑定 |
+| 服务器部署 | `~/.ssh/id_server` | 别名 `yuntan-server`（116.62.47.225） |
+
+仓库本地也显式指定了推送密钥，不依赖全局默认：
+
+```bash
+git config core.sshCommand 'ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes'
+```
+
+部署：
+
+```bash
+./deploy/publish.sh              # 构建 + 校验线上
+./deploy/publish.sh --nginx      # 同时更新远端 nginx 片段并 reload
+./deploy/publish.sh --restart    # 改了 gateway/register/market 时额外重启本机网关
+```
+
+前端更新**不需要**重启网关或 Chatto——网关直读 `app/dist`。只有改了 `gateway.mjs` / `register.mjs` / `market/server.mjs` 才要 `--restart`。
+
+脚本结尾会校验四个线上路径（页面、市场索引、Service Worker、manifest），任一非 200 就报错退出。
+
 ## 注册入口
 
 `POST /chatcraft-api/register`（`deploy/register.mjs`）：用本机 operator API 建号，绕开 Chatto 的邮箱唯一约束，**同一邮箱可注册多个账号**。参数 `{ login, password, displayName?, email? }`，成功后客户端走正常密码登录。

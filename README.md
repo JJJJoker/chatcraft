@@ -113,6 +113,15 @@ Chatto 原生注册是邮箱优先且邮箱唯一。ChatCraft 自己接管了注
 
 不想用这个入口的话，直接用 Chatto 原生注册或 `chatto operator user create` 也行。
 
+### 部署到服务器
+
+```bash
+./deploy/publish.sh              # 构建前端并校验线上
+./deploy/publish.sh --nginx      # 顺带更新 nginx 片段
+```
+
+需要先在 `~/.ssh/config` 配好服务器别名，或用 `CC_HOST` / `CC_KEY` 覆盖。详见 [deploy/README.md](deploy/README.md)。
+
 ### 构建桌面应用
 
 ```bash
