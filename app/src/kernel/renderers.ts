@@ -33,6 +33,8 @@ export type RenderOutput =
       title: string;
       lines: string[];
       actions: RenderAction[];
+      /** E2EE 卡片：明文要在视图层异步解密后填入。 */
+      e2ee?: { roomId: string; payload: unknown };
     }
   | { kind: 'unsupported'; type: string; reason: string }
   /** 不在时间线里占位（例如投票记录这类纯数据消息）。 */

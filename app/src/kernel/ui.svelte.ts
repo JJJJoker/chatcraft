@@ -18,7 +18,7 @@ export const ui = $state<{
   /** 设置页是否打开（盖在主区上）。 */
   settings: boolean;
   /** 设置页当前 tab。 */
-  settingsTab: 'profile' | 'general' | 'client' | 'market' | 'plugins' | 'advanced';
+  settingsTab: 'profile' | 'e2ee' | 'general' | 'client' | 'market' | 'plugins' | 'advanced';
   /** 消息搜索面板是否打开。 */
   searchOpen: boolean;
   /** 窄屏（手机）下当前显示哪一栏：会话列表还是聊天内容。 */

@@ -32,7 +32,8 @@ import NewGroupDialog from './NewGroupDialog.svelte';
 import Register from './Register.svelte';
 import RoomList from './RoomList.svelte';
 import RoomManage from './RoomManage.svelte';
-import { isChannelRoom } from './roomTitle';
+import DmEncryption from './DmEncryption.svelte';
+import { isChannelRoom, isDirectRoom } from './roomTitle';
 import SettingsEntry from './core/SettingsEntry.svelte';
 import Advanced from './settings/Advanced.svelte';
 import Client from './settings/Client.svelte';
@@ -40,6 +41,7 @@ import General from './settings/General.svelte';
 import Market from './settings/Market.svelte';
 import Plugins from './settings/Plugins.svelte';
 import Profile from './settings/Profile.svelte';
+import E2ee from './settings/E2ee.svelte';
 import SearchPanel from './settings/SearchPanel.svelte';
 import Settings from './settings/Settings.svelte';
 
@@ -97,6 +99,7 @@ export function registerCoreModules(kernel: Kernel): void {
   add('core.settings-entry', 'sidebar.footer', SettingsEntry);
   add('core.settings', 'settings', Settings);
   add('core.settings.profile', 'settings.profile', Profile);
+  add('core.settings.e2ee', 'settings.e2ee', E2ee);
   add('core.settings.general', 'settings.general', General);
   add('core.settings.client', 'settings.client', Client);
   add('core.settings.market', 'settings.market', Market);
@@ -115,12 +118,18 @@ export function registerCoreModules(kernel: Kernel): void {
   add('core.room-title', 'room.header', RoomTitle);
   add('core.search-toggle', 'room.header', SearchToggle, { order: 20 });
   add('core.room-manage-toggle', 'room.header', RoomManageToggle, {
-    when: () => isChannelRoom(currentRoom())
+    when: () =>
+      isChannelRoom(currentRoom()) ||
+      isDirectRoom(currentRoom(), currentServer()?.viewerId ?? '')
   });
   add('core.message-list', 'room.body', MessageList, { order: 0 });
   add('core.composer', 'room.body', Composer, { order: 10 });
   add('core.room-manage', 'room.side', RoomManage, {
     when: () => ui.roomSide && isChannelRoom(currentRoom())
+  });
+  add('core.dm-encryption', 'room.side', DmEncryption, {
+    when: () =>
+      ui.roomSide && isDirectRoom(currentRoom(), currentServer()?.viewerId ?? '')
   });
 
   // 浮层：搜索面板与对话框

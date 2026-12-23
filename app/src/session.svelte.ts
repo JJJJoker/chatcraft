@@ -14,6 +14,7 @@ import { ui } from './kernel/ui.svelte';
 import type { ContactsService } from './plugins/contacts';
 import type { Transport } from './plugins/transport-chatto';
 import { clearRoomPrefs, exportRoomPrefs, importRoomPrefs, initRoomPrefs, onRoomPrefsChange } from './kernel/room-prefs.svelte';
+import { e2ee } from './kernel/e2ee.svelte';
 import { setViewerIdForNames } from './kernel/display-name';
 
 type Status = 'loading' | 'signed-out' | 'signed-in';
@@ -62,7 +63,9 @@ async function startSync(next: Server): Promise<void> {
       theme: kernel.theme.overrides(),
       pluginData: kernel.pluginHost.exportData(),
       contacts: exportContacts(),
-      roomPrefs: exportRoomPrefs()
+      roomPrefs: exportRoomPrefs(),
+      // 加密身份随账号走：换设备输口令即可解开历史。
+      ...(e2ee.exportIdentity() ? { e2eeIdentity: e2ee.exportIdentity() } : {})
     }),
     apply: async (payload) => {
       kernel.pluginHost.importInstalled(
@@ -76,6 +79,9 @@ async function startSync(next: Server): Promise<void> {
       if (payload.roomPrefs) {
         importRoomPrefs(payload.roomPrefs as Parameters<typeof importRoomPrefs>[0]);
       }
+      if (payload.e2eeIdentity) {
+        e2ee.importIdentity(payload.e2eeIdentity as Parameters<typeof e2ee.importIdentity>[0]);
+      }
     }
   });
   // 本地任何改动都推一次（防抖在 sync 内部）。
@@ -83,6 +89,17 @@ async function startSync(next: Server): Promise<void> {
   kernel.theme.onChange(() => kernel.sync.schedulePush());
   onContactsChange(() => kernel.sync.schedulePush());
   onRoomPrefsChange(() => kernel.sync.schedulePush());
+  e2ee.onChange(() => kernel.sync.schedulePush());
+  // 身份的云端读写：读走已拉取的快照，写触发一次推送。
+  e2ee.bindPersistence(
+    async () => kernel.sync.remoteE2eeIdentity(),
+    async () => {
+      await kernel.sync.push();
+    }
+  );
+  // 同步 attach 内部会 pull 远端快照；之后再把身份挂上，
+  // 这样换设备时能从快照里取到被口令包裹的私钥。
+  await e2ee.attach(next.viewerId ?? '');
 }
 
 export async function restore(): Promise<void> {
@@ -122,6 +139,7 @@ export function signOut(): void {
   onContactsChange(null);
   onRoomPrefsChange(null);
   clearRoomPrefs();
+  e2ee.detach();
   kernel.sync.detach();
   kernel.pluginHost.detach();
   server = null;

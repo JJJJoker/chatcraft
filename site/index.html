@@ -266,6 +266,17 @@
       </article>
 
       <article class="feature">
+        <span class="tagline">端到端加密</span>
+        <h3>私聊服务器读不了</h3>
+        <p>ECDH P-256 协商 + AES-256-GCM 加密，私钥由你的口令包裹（PBKDF2 31 万轮）。服务器只存密文，没有口令也没有私钥。</p>
+        <ul class="ticks">
+          <li>换设备输口令即可读全部加密历史</li>
+          <li>安全码可离线核对，排除中间人</li>
+          <li>只用浏览器原生 WebCrypto，无第三方库</li>
+        </ul>
+      </article>
+
+      <article class="feature">
         <span class="tagline">客户端独有</span>
         <h3>原生通知与本地目录</h3>
         <p>关窗不退出，托盘常驻继续收消息；Dock / 任务栏真实角标；开机自启。还能让你自己指定一个目录读写文件——网页版做不到。</p>
@@ -479,6 +490,10 @@
         <figcaption><b>群投票</b>协议承载 + 重放统计，实时票数</figcaption>
       </figure>
       <figure class="shot">
+        <img src="assets/e2ee-chat.png" alt="端到端加密私聊" loading="lazy" />
+        <figcaption><b>端到端加密</b>私聊正文只有双方能读，服务器只存密文</figcaption>
+      </figure>
+      <figure class="shot">
         <img src="assets/sentinel-hits.png" alt="关键词哨兵" loading="lazy" />
         <figcaption><b>关键词哨兵</b>命中记日志、弹通知、自动回复</figcaption>
       </figure>
@@ -553,7 +568,7 @@ chatcraft.modules.register({
     <h2>已知限制</h2>
     <p class="section-lede">写清楚比写得好看重要。</p>
     <ul class="limit-list">
-      <li><b>没有端到端加密</b>服务端落盘加密不等于 E2EE，服务器能看到明文。</li>
+      <li><b>端到端加密只覆盖私聊正文</b>群聊与附件仍是明文；加密私聊需双方开启并核对安全码。</li>
       <li><b>群名片只影响自己显示</b>要让成员互相看到名片，需要服务端支持 per-room display name。</li>
       <li><b>匿名投票只影响展示</b>原始消息仍带作者 id，能读历史的人理论上可还原。</li>
       <li><b>移动端原生壳未建</b>目前走 PWA；命令层对 iOS/Android 同样可用，出包需要签名证书。</li>

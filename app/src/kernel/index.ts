@@ -13,6 +13,7 @@ import { PluginRegistry } from './plugins';
 import { RendererRegistry } from './renderers';
 import { ServiceRegistry } from './services';
 import { AccountSync } from './sync.svelte';
+import { e2ee, type E2eeManager } from './e2ee.svelte';
 import { KeyValueStore } from './storage';
 import { ThemeRegistry } from './theme.svelte';
 import { ui, type UiState } from './ui.svelte';
@@ -31,6 +32,8 @@ export type Kernel = {
   pluginHost: PluginHost;
   /** 账号同步：安装记录与设置跨设备跟随账号。 */
   sync: AccountSync;
+  /** 端到端加密（私聊）。 */
+  e2ee: E2eeManager;
   /** 界面状态：当前 tab、当前会话、对话框。 */
   ui: UiState;
   /** 经包装链调用 `service.method(...args)`。 */
@@ -54,6 +57,7 @@ export function createKernel(): Kernel {
     theme: new ThemeRegistry(),
     pluginHost: undefined as unknown as PluginHost,
     sync: new AccountSync(),
+    e2ee,
     ui,
     call: (target, args = []) => services.call(target, args),
     storage: (namespace) => {

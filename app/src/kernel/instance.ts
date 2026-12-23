@@ -17,6 +17,7 @@ import { updates } from '../plugins/updates.svelte';
 import { contactsPlugin } from '../plugins/contacts';
 import { messages } from '../plugins/messages';
 import { defaultRenderers } from '../plugins/renderers';
+import { e2eePlugin } from '../plugins/e2ee';
 import { rooms } from '../plugins/rooms';
 import { transportChatto } from '../plugins/transport-chatto';
 import { registerCoreModules } from '../ui/modules';
@@ -36,6 +37,7 @@ kernel.plugins.register(notifications);
 kernel.plugins.register(localData);
 kernel.plugins.register(updates);
 kernel.plugins.register(defaultRenderers);
+kernel.plugins.register(e2eePlugin);
 
 registerCoreModules(kernel);
 

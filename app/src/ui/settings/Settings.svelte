@@ -6,6 +6,7 @@
 
   const TABS = [
     { id: 'profile', label: '我的资料' },
+    { id: 'e2ee', label: '端到端加密' },
     { id: 'general', label: '常规' },
     { id: 'client', label: '客户端' },
     { id: 'market', label: '插件市场' },

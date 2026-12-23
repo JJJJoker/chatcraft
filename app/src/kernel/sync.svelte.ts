@@ -50,6 +50,11 @@ export type SyncPayload = {
   contacts?: { friends: unknown[]; requests: unknown[] };
   /** 群备注 / 群名片 / 群头像（个人视角的本地偏好）。 */
   roomPrefs?: Record<string, unknown>;
+  /**
+   * E2EE 身份：公钥明文 + 被口令包裹的私钥。
+   * 服务端拿不到口令，所以解不开私钥，也就读不了加密正文。
+   */
+  e2eeIdentity?: unknown;
 };
 
 export type SyncState = {
@@ -214,6 +219,19 @@ export class AccountSync {
   }
 
   /** 本地有改动：防抖后推送。应用远端期间不推，避免回环。 */
+  /**
+   * 云端快照里的 E2EE 身份。
+   *
+   * attach 时 pull 已经把远端快照合并进 #local，所以这里直接读它。
+   * 私钥是被口令包裹的密文，服务端解不开。
+   */
+  remoteE2eeIdentity(): import('./e2ee.svelte').IdentityRecord | null {
+    const value = this.#local.e2eeIdentity as
+      | import('./e2ee.svelte').IdentityRecord
+      | undefined;
+    return value?.public?.key && value?.wrapped?.data ? value : null;
+  }
+
   schedulePush(): void {
     if (this.#applying || !this.#server || !this.#roomId) return;
     if (this.#timer) clearTimeout(this.#timer);

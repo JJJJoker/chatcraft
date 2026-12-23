@@ -1628,3 +1628,131 @@ small {
   from { opacity: 0; transform: translate(-50%, 12px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* ===== 端到端加密消息 ===== */
+.e2ee-message {
+  display: grid;
+  gap: 3px;
+}
+
+.e2ee-plain {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.e2ee-tag {
+  font-size: 10.5px;
+  color: #0f8a52;
+  user-select: none;
+}
+
+.e2ee-tag.warn {
+  color: var(--cc-muted);
+}
+
+.e2ee-blocked {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--cc-muted);
+  font-style: italic;
+}
+
+/* 会话头部的加密标记 */
+.e2ee-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  font-size: 10.5px;
+  border-radius: 999px;
+  border: 1px solid #0f8a52;
+  color: #0f8a52;
+  white-space: nowrap;
+}
+
+.e2ee-badge.locked {
+  border-color: #c98a2e;
+  color: #a86a12;
+}
+
+/* 安全码：等宽分组，便于口头核对 */
+.safety-number {
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  padding: 9px 11px;
+  background: color-mix(in srgb, var(--cc-bg) 70%, var(--cc-panel));
+  border: 1px solid var(--cc-border);
+  border-radius: 6px;
+  /* 按空格（组间）换行，绝不拆散一组数字 */
+  word-break: keep-all;
+  overflow-wrap: normal;
+  line-height: 1.7;
+}
+
+.fingerprint {
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  color: var(--cc-muted);
+  word-break: break-all;
+  line-height: 1.6;
+}
+
+/* ===== 加密设置页 ===== */
+.e2ee-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice-box {
+  padding: 12px 14px;
+  border: 1px solid #c98a2e;
+  border-left-width: 3px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #c98a2e 6%, transparent);
+  font-size: 13px;
+}
+
+.notice-box b {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13.5px;
+}
+
+.notice-box .ticks {
+  gap: 5px;
+}
+
+.notice-box .ticks li::before {
+  content: '·';
+  color: #a86a12;
+}
+
+.limit-list.compact {
+  gap: 6px;
+}
+
+.limit-list.compact li {
+  padding: 8px 11px;
+  font-size: 12px;
+}
+
+.limit-list.compact b {
+  min-width: 110px;
+  font-size: 12px;
+}
+
+.settings-section h4 {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  font-weight: 620;
+}
+
+/* 窄面板里的限制列表：标题独占一行，避免挤成两列 */
+.panel .limit-list.compact b {
+  display: block;
+  min-width: 0;
+  margin-bottom: 2px;
+}
