@@ -1,0 +1,16 @@
+[Unit]
+Description=Chatto chat server (ChatCraft)
+After=network.target
+
+[Service]
+Type=simple
+User=chatto
+Group=chatto
+WorkingDirectory=/var/lib/chatto
+ExecStart=/opt/chatto/chatto run -c /etc/chatto/chatto.toml
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

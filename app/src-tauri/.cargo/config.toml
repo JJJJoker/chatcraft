@@ -1,0 +1,13 @@
+# 本项目的 crates 源走 rsproxy 镜像（国内网络直连 crates.io 很慢）。
+# 换回官方源：删掉这个文件即可。
+[source.crates-io]
+replace-with = "rsproxy-sparse"
+
+[source.rsproxy-sparse]
+registry = "sparse+https://rsproxy.cn/index/"
+
+[registries.rsproxy]
+index = "https://rsproxy.cn/crates.io-index"
+
+[net]
+git-fetch-with-cli = true

@@ -1,0 +1,22 @@
+{
+  "name": "chatcraft",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@chatto/client": "^0.6.1",
+    "svelte": "^5.63.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

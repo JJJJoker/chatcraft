@@ -1,0 +1,29 @@
+# 依赖与构建产物
+node_modules/
+app/node_modules/
+app/dist/
+app/src-tauri/target/
+dist/
+build/
+
+# 服务端实例：二进制、配置（含密钥）、数据
+.server/
+*.tar.gz
+
+# 运行时日志
+*.log
+deploy/*.log
+
+# 本地环境
+.env
+.env.local
+.DS_Store
+*.swp
+
+# 编辑器
+.vscode/
+.idea/
+
+# 测试产物
+coverage/
+.nyc_output/

@@ -1,0 +1,226 @@
+# ChatCraft 插件开发文档
+
+> 与应用内「设置 → 高级」同源。只讲效果与接口；底层驱动与通信协议不对外暴露。
+
+## 插件是什么
+
+插件是一段在授信范围内运行的脚本。web 端和客户端跑的是同一套前端代码，所以同一个插件在两边行为一致、都能随时启用或关闭。安装记录、授权与设置随账号同步：换一台设备登录同一账号会自动恢复，不用重新下载。
+
+- 逻辑写在 worker 里（没有 DOM、没有网络），界面写在 ui 里（沙箱页面）。两者都能用同一个 chatcraft 对象。
+- 插件只能做 manifest 里申请、并且你授权过的事；每次调用都会被校验并记入审计日志。
+- 启用、关闭、重新加载都在「设置 → 插件」里，随时可做，不用刷新页面。
+
+## 插件包
+
+一个插件由三部分组成：manifest（JSON）、worker（逻辑，可选）、ui（界面，可选）。在「设置 → 插件」里粘贴或从文件读入即可安装。
+
+```js
+{
+  "id": "com.example.hello",      // 反向域名，唯一，也是模块 id 的前缀
+  "name": "示例插件",
+  "version": "1.0.0",
+  "description": "一句话说明",
+  "permissions": ["ui.modules", "messages.read", "storage"]
+}
+```
+
+worker 与 ui 都是普通脚本，顶层可以直接使用 chatcraft：
+
+```js
+// worker：新增一个 tab
+chatcraft.modules.register({
+  id: 'com.example.hello.tab',   // 必须以插件 id 开头
+  slot: 'sidebar.tab',
+  title: '你好',
+  order: 30
+});
+```
+
+```js
+<!-- ui：tab 里的内容 -->
+<div>
+  <h3>你好</h3>
+  <p class="muted">所在槽位：<span id="slot">-</span></p>
+</div>
+<script>
+  chatcraft.onInit((context) => {
+    document.getElementById('slot').textContent = context.slot;
+    chatcraft.resize(document.body.scrollHeight);   // 告诉宿主自己的高度
+  });
+</script>
+```
+
+## 权限
+
+manifest.permissions 里申请的能力，启用前由你逐项授权。没有授权的调用会被直接拒绝。
+
+| 能力 | 能做的事 | 风险 |
+|---|---|---|
+| ui.modules | 新增 / 覆盖 / 隐藏界面模块（含新增 tab） | 中 |
+| ui.layout | 调模块尺寸与位置：宽高、间距、顺序、换槽位、读模块列表 | 中 |
+| ui.renderers | 自定义消息呈现 | 中 |
+| ui.theme | 贡献或修改主题变量 | 低 |
+| ui.automation | 注册自动化节点 | 低 |
+| messages.read | 订阅消息事件、读取会话 | 高 |
+| messages.send | 发送消息、发起私聊 | 高 |
+| rooms.read | 订阅房间事件、读取会话与成员 | 中 |
+| rooms.manage | 建群、改群名、邀请与移除成员 | 高 |
+| contacts.read | 读取好友、搜索用户 | 中 |
+| storage | 读写插件自己的本地存储 | 低 |
+
+## 可以挂在哪里
+
+界面是一棵槽位树，模块往槽位里放。内置模块占用的槽位：
+
+| 槽位 | 位置 |
+|---|---|
+| sidebar.tab | 侧边栏的一个 tab（多 tab 就是往这里加模块） |
+| sidebar.actions | 侧边栏上方的操作按钮 |
+| sidebar.header | 侧边栏头部（品牌、设置入口旁边） |
+| sidebar.footer | 侧边栏底部 |
+| room.header | 会话标题栏 |
+| room.body | 会话主体（消息区、输入框所在的一列） |
+| room.side | 会话右侧面板（群管理所在位置） |
+| overlay | 浮层（对话框） |
+| app / sidebar / main | 整体布局，用 replaces 覆盖内置模块时用 |
+
+模块自己也可以继续开槽位，所以树可以一直加深。同一槽位里按 order 叠放，小的在前。
+
+## 改造界面
+
+新增、覆盖、装饰、移动、隐藏——插件对界面的五种改法。覆盖用模块定义里的 replaces 声明。
+
+| 接口 | 作用 | 权限 |
+|---|---|---|
+| chatcraft.modules.register({ id, slot, title?, order?, replaces?, height? }) | 新增一个界面模块；id 必须以「插件 id.」开头 | ui.modules |
+| chatcraft.modules.list() | 读当前模块列表：id、标题、槽位、顺序 | ui.layout |
+| chatcraft.modules.resize(target, { width?, height?, padding?, margin?, gap?, minWidth?, maxWidth?, minHeight?, maxHeight?, flexGrow?, flexBasis?, alignSelf?, justifySelf?, order? }) | 调尺寸与间距；传空串取消该项 | ui.layout |
+| chatcraft.modules.move(target, slot, order?) | 把模块挪到别的槽位或调整叠放顺序 | ui.layout |
+| chatcraft.modules.decorate(target, { class?, tokens?, css?, layout?, order? }) | 加 class、局部主题变量、作用域 CSS、布局 | ui.layout |
+| chatcraft.modules.hide(target) / show(target) | 隐藏 / 重新显示一个模块 | ui.modules |
+
+```js
+// 覆盖内置输入框
+chatcraft.modules.register({
+  id: 'com.example.hello.composer',
+  slot: 'room.body',
+  order: 10,
+  replaces: ['core.composer']
+});
+
+// 把侧边栏加宽，并给消息区加内边距
+await chatcraft.modules.resize('core.sidebar', { width: '340px' });
+await chatcraft.modules.resize('core.message-list', { padding: '20px' });
+
+// 给消息区加边框与强调色
+await chatcraft.modules.decorate('core.message-list', {
+  class: 'boxed',
+  tokens: { '--cc-accent': '#ff8800' },
+  css: '.message { border-left: 2px solid var(--cc-accent); padding-left: 8px; }'
+});
+
+// 把「新建群」按钮藏起来
+await chatcraft.modules.hide('core.action.new-group');
+```
+
+这些改动都返回一个撤销函数。await 拿到后调用它即可还原这一笔；插件关闭时宿主也会自动全部撤销。同一个模块的同类改动只保留最新一次，反复调整不会叠加。
+
+```js
+const undo = await chatcraft.modules.resize('core.sidebar', { width: '340px' });
+// ……用户点「还原」
+await undo();
+```
+
+## 官方插件市场
+
+设置 → 插件市场里可以浏览官方插件，一键下载安装并热加载。下载后先核对 sha256，与发布时不一致就拒绝安装。
+
+- 官方示例「界面定制」：调各个模块的位置、大小、颜色，存成自己的界面方案，随插件启用自动恢复。
+- 安装时会一并授予 manifest 申请的能力；你可以随时在「插件」tab 里改授权或关闭。
+- 想让自己的插件上架，把 manifest / worker / ui 三段交给维护者放进市场目录即可。
+
+## 消息呈现、主题与存储
+
+渲染器决定某类消息在你的界面上长什么样。注册后，宿主把消息的语义（类型与数据）发给插件 ui，由插件自己画。
+
+| 接口 | 作用 | 权限 |
+|---|---|---|
+| chatcraft.renderers.register({ id, types, priority? }) | 为指定类型的消息提供自己的呈现；types 是类型数组或 "*" | ui.renderers |
+| chatcraft.theme.contribute(tokens) / set(name, value) / reset(name?) | 贡献、覆盖、撤回主题变量 | ui.theme |
+| chatcraft.automation.register({ id, role, label, state? }) | 把自己的部件暴露给自动化与 AI | ui.automation |
+| chatcraft.storage.get(key, fallback) / set(key, value) / remove(key) | 插件自己的本地存储 | storage |
+
+```js
+// worker：接管 "com.example.poll" 类型的消息
+chatcraft.renderers.register({ id: 'poll', types: ['com.example.poll'], priority: 10 });
+
+// ui：收到宿主发来的上下文后自己画
+chatcraft.onInit((context) => {
+  if (context.kind !== 'renderer') return;
+  const { type, payload } = context.part;
+  document.body.innerHTML = '<b>' + payload.question + '</b>';
+  chatcraft.resize(document.body.scrollHeight);
+});
+```
+
+主题变量统一以 --cc- 开头。贡献（contribute）只在插件启用期间生效，关闭后自动撤回。
+
+## 订阅事件
+
+事件是脱敏后的语义通知，不含任何底层细节。订阅返回取消函数。
+
+| 事件 | 内容 | 权限 |
+|---|---|---|
+| message.received | 收到新消息：{ roomId, eventId, authorId, body, isDirect } | messages.read |
+| message.sent | 自己的消息已发出：{ roomId, id } | messages.read |
+| room.opened / room.created / room.updated | 会话切换、新建、资料变更 | rooms.read |
+| attachment.uploaded | 附件上传完成（roomId / assetId / filename） | messages.read |
+| reaction.added / reaction.removed | 表情回应变化 | messages.read |
+| search.performed | 搜索执行（关键词与命中数） | messages.read |
+| room.joined / room.left / room.member-added / room.member-removed | 成员变化 | rooms.read |
+| contacts.changed | 好友库变化 | contacts.read |
+| session.signed-in / session.signed-out | 登录状态变化 | rooms.read |
+
+```js
+const off = chatcraft.events.on('message.received', (event) => {
+  console.log(event.roomId, event.body);
+});
+```
+
+## 调用能力
+
+需要动手做事时用 chatcraft.call。参数只写业务字段，宿主自己补齐上下文。
+
+| 调用 | 参数 | 权限 |
+|---|---|---|
+| messages.send | [roomId, body] | messages.send |
+| rooms.startDM | [userIds] | messages.send |
+| rooms.open | [roomId] | rooms.read |
+| rooms.list / rooms.directory / rooms.groups | [] | rooms.read |
+| rooms.details / rooms.members | [roomId] | rooms.read |
+| rooms.create | [{ name, description?, memberIds? }] | rooms.manage |
+| rooms.update | [roomId, { name?, description? }] | rooms.manage |
+| rooms.addMember / rooms.removeMember | [roomId, userId] | rooms.manage |
+| rooms.join / rooms.leave | [roomId] | rooms.manage |
+| rooms.searchUsers / contacts.search | [query] | contacts.read |
+| rooms.userByLogin | [login] | contacts.read |
+
+```js
+await chatcraft.call('messages.send', [roomId, '你好，这是一条插件发的消息']);
+```
+
+## 启用、关闭与热加载
+
+- 启用：宿主创建沙箱并运行 worker；已授权的能力立即可用。
+- 关闭：沙箱销毁，插件注册的模块、渲染器、订阅、主题贡献全部撤销，界面回到没装过的样子。
+- 重新加载：改完代码粘贴回去点「重新加载」，立即用新代码重建沙箱，不用刷新页面。
+- 插件列表、授权、主题设置与插件数据（界面方案等）随账号同步，换设备登录同一账号自动恢复。
+- 同一台设备上切换账号互不干扰；同步状态可在「设置 → 常规」查看，也能手动立即同步。
+
+## 安全边界
+
+- 逻辑在 Worker 里，界面在沙箱页面里：没有网络，没有宿主对象，读不到其他插件的数据。
+- 插件只能通过 chatcraft 桥调用宿主；每次调用都按授权校验，并写入审计日志（可在插件页查看）。
+- 模块 id 必须带插件前缀，避免互相覆盖；渲染错误只影响插件自己的模块。
+- 底层的驱动与通信协议不对插件开放，文档里也不描述它们。插件看到的是语义（会话、消息、成员），不是实现。
+- 布局值只接受白名单属性，含分号、url()、expression 之类的值一律丢弃，避免借样式注入。

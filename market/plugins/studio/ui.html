@@ -1,0 +1,371 @@
+<div class="studio">
+  <h3>界面定制</h3>
+  <p class="muted">调模块的位置、大小、颜色，存成自己的方案。方案只存在本机，随插件启用自动恢复。</p>
+
+  <div class="tabs">
+    <button data-view="layout" class="on">布局</button>
+    <button data-view="color">配色</button>
+    <button data-view="schemes">方案</button>
+  </div>
+
+  <!-- 布局 -->
+  <section data-panel="layout">
+    <label>模块
+      <select id="target"></select>
+    </label>
+    <div class="grid">
+      <label>宽度 <input id="width" placeholder="例如 320px / 40%" /></label>
+      <label>高度 <input id="height" placeholder="例如 480px" /></label>
+      <label>内边距 <input id="padding" placeholder="例如 12px" /></label>
+      <label>外边距 <input id="margin" placeholder="例如 8px" /></label>
+      <label>顺序 <input id="order" type="number" step="10" placeholder="小的在前" /></label>
+      <label>移到槽位 <select id="slot"><option value="">不移动</option></select></label>
+    </div>
+    <div class="row">
+      <button id="apply" class="primary">应用</button>
+      <button id="resetOne">还原此模块</button>
+      <button id="hide">隐藏</button>
+      <button id="show">显示</button>
+    </div>
+    <p class="muted" id="layoutHint"></p>
+  </section>
+
+  <!-- 配色 -->
+  <section data-panel="color" hidden>
+    <div class="grid">
+      <label>强调色 <input id="accent" type="color" value="#4c8dff" /></label>
+      <label>背景 <input id="bg" type="color" value="#14161a" /></label>
+      <label>面板 <input id="panel" type="color" value="#1c1f25" /></label>
+      <label>文字 <input id="text" type="color" value="#e6e8eb" /></label>
+      <label>边框 <input id="border" type="color" value="#2b3038" /></label>
+      <label>圆角 <input id="radius" placeholder="例如 12px" /></label>
+      <label>侧栏宽度 <input id="sidebarWidth" placeholder="例如 300px" /></label>
+    </div>
+    <div class="row">
+      <button id="applyColor" class="primary">应用配色</button>
+      <button id="resetColor">还原默认</button>
+    </div>
+    <div class="presets">
+      <span class="muted">预设：</span>
+      <button data-preset="midnight">午夜蓝</button>
+      <button data-preset="forest">森林</button>
+      <button data-preset="paper">纸白</button>
+      <button data-preset="sunset">落日</button>
+    </div>
+  </section>
+
+  <!-- 方案 -->
+  <section data-panel="schemes" hidden>
+    <div class="row">
+      <input id="schemeName" placeholder="方案名，例如「工作模式」" />
+      <button id="save" class="primary">保存当前为方案</button>
+    </div>
+    <ul id="schemeList"></ul>
+    <div class="row">
+      <button id="resetAll">全部还原</button>
+    </div>
+    <p class="muted">保存的是「当前调整」，应用方案会先清掉旧调整再套用。</p>
+  </section>
+
+  <p class="err" id="err" hidden></p>
+</div>
+
+<style>
+  .studio { padding: 12px; display: grid; gap: 10px; }
+  .studio h3 { margin: 0; font-size: 14px; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { flex: 1; padding: 5px 8px; font-size: 12px; }
+  .tabs button.on { border-color: var(--cc-accent, #4c8dff); color: var(--cc-accent, #4c8dff); }
+  section { display: grid; gap: 8px; }
+  /* hidden 属性要压过 display: grid，否则三个面板会同时显示 */
+  section[hidden] { display: none; }
+  label { display: grid; gap: 3px; font-size: 11px; color: var(--cc-muted, #8b93a1); }
+  input, select { width: 100%; padding: 5px 7px; font-size: 12px; }
+  input[type=color] { height: 30px; padding: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .row input { flex: 1; min-width: 0; }
+  button { padding: 5px 9px; font-size: 12px; }
+  button.primary { background: var(--cc-accent, #4c8dff); border-color: var(--cc-accent, #4c8dff); color: #fff; }
+  .presets { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; font-size: 11px; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  li { display: flex; gap: 6px; align-items: center; justify-content: space-between;
+       padding: 6px 8px; border: 1px solid var(--cc-border, #2b3038); border-radius: 6px; font-size: 12px; }
+  li.active { border-color: var(--cc-accent, #4c8dff); }
+  li .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .err { margin: 0; color: #ff6b6b; font-size: 11px; }
+</style>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const PRESETS = {
+    midnight: { '--cc-accent': '#5b8cff', '--cc-bg': '#0d1220', '--cc-panel': '#161d31', '--cc-border': '#26304a', '--cc-text': '#e8ecf6' },
+    forest:   { '--cc-accent': '#3fbf7f', '--cc-bg': '#101a14', '--cc-panel': '#17251c', '--cc-border': '#25382b', '--cc-text': '#e6f0e8' },
+    paper:    { '--cc-accent': '#2f6fd0', '--cc-bg': '#f6f7f9', '--cc-panel': '#ffffff', '--cc-border': '#dfe3ea', '--cc-text': '#1a1f28', '--cc-muted': '#6b7280' },
+    sunset:   { '--cc-accent': '#ff8a4c', '--cc-bg': '#1a1310', '--cc-panel': '#241a15', '--cc-border': '#3a2a21', '--cc-text': '#f3e7df' }
+  };
+  const COLOR_FIELDS = [
+    ['accent', '--cc-accent'], ['bg', '--cc-bg'], ['panel', '--cc-panel'],
+    ['text', '--cc-text'], ['border', '--cc-border']
+  ];
+
+  // 当前调整（保存方案时就是存这些）
+  let layouts = {};       // target -> layout
+  let decorations = {};   // target -> { slot?, order? }
+  let tokens = {};
+  let modules = [];
+  let undo = [];          // 撤销函数，用于「全部还原」
+
+  function fail(message) {
+    const box = $('err');
+    box.textContent = String(message);
+    box.hidden = false;
+    setTimeout(() => { box.hidden = true; }, 4000);
+  }
+
+  async function guard(fn) {
+    try { await fn(); } catch (error) { fail(error.message || error); }
+  }
+
+  function fit() { chatcraft.resize(document.body.scrollHeight + 8); }
+
+  // ---- tab 切换 ----
+  document.querySelectorAll('.tabs button').forEach((button) => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b === button));
+      document.querySelectorAll('[data-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== button.dataset.view;
+      });
+      fit();
+    });
+  });
+
+  // ---- 模块列表 ----
+  async function loadModules() {
+    modules = await chatcraft.modules.list();
+    const select = $('target');
+    const previous = select.value;
+    select.innerHTML = '';
+    for (const module of modules) {
+      const option = document.createElement('option');
+      option.value = module.id;
+      option.textContent = `${module.title || module.id} · ${module.slot}`;
+      select.append(option);
+    }
+    if (previous && modules.some((m) => m.id === previous)) select.value = previous;
+
+    const slots = [...new Set(modules.map((m) => m.slot))].sort();
+    const slotSelect = $('slot');
+    slotSelect.innerHTML = '<option value="">不移动</option>';
+    for (const slot of slots) {
+      const option = document.createElement('option');
+      option.value = slot;
+      option.textContent = slot;
+      slotSelect.append(option);
+    }
+    $('layoutHint').textContent = `共 ${modules.length} 个模块`;
+    fit();
+  }
+
+  // ---- 布局 ----
+  $('apply').addEventListener('click', () => guard(async () => {
+    const target = $('target').value;
+    if (!target) return fail('先选一个模块');
+    const layout = {};
+    for (const key of ['width', 'height', 'padding', 'margin']) {
+      const value = $(key).value.trim();
+      if (value) layout[key] = value;
+    }
+    if (Object.keys(layout).length > 0) {
+      layouts[target] = { ...layouts[target], ...layout };
+      undo.push(await chatcraft.modules.resize(target, layout));
+    }
+    const orderText = $('order').value.trim();
+    const slot = $('slot').value;
+    if (orderText !== '' || slot) {
+      const order = orderText === '' ? undefined : Number(orderText);
+      const decoration = {};
+      if (slot) decoration.slot = slot;
+      if (order !== undefined && !Number.isNaN(order)) decoration.order = order;
+      decorations[target] = { ...decorations[target], ...decoration };
+      if (slot) undo.push(await chatcraft.modules.move(target, slot, order));
+      else undo.push(await chatcraft.modules.decorate(target, { order }));
+    }
+    await loadModules();
+  }));
+
+  $('resetOne').addEventListener('click', () => guard(async () => {
+    const target = $('target').value;
+    if (!target) return;
+    delete layouts[target];
+    delete decorations[target];
+    // 清空该模块的布局：传空串等于取消该项
+    undo.push(await chatcraft.modules.resize(target, {
+      width: '', height: '', padding: '', margin: ''
+    }));
+    for (const key of ['width', 'height', 'padding', 'margin', 'order']) $(key).value = '';
+    $('slot').value = '';
+    await loadModules();
+  }));
+
+  $('hide').addEventListener('click', () => guard(async () => {
+    const target = $('target').value;
+    if (target) undo.push(await chatcraft.modules.hide(target));
+    await loadModules();
+  }));
+
+  $('show').addEventListener('click', () => guard(async () => {
+    const target = $('target').value;
+    if (target) undo.push(await chatcraft.modules.show(target));
+    await loadModules();
+  }));
+
+  // ---- 配色 ----
+  function readColors() {
+    const next = {};
+    for (const [field, token] of COLOR_FIELDS) next[token] = $(field).value;
+    const radius = $('radius').value.trim();
+    if (radius) next['--cc-radius'] = radius;
+    const sidebar = $('sidebarWidth').value.trim();
+    if (sidebar) next['--cc-sidebar-width'] = sidebar;
+    return next;
+  }
+
+  function writeColors(value) {
+    for (const [field, token] of COLOR_FIELDS) {
+      if (value[token]) $(field).value = value[token];
+    }
+    $('radius').value = value['--cc-radius'] ?? '';
+    $('sidebarWidth').value = value['--cc-sidebar-width'] ?? '';
+  }
+
+  $('applyColor').addEventListener('click', () => guard(async () => {
+    tokens = { ...tokens, ...readColors() };
+    undo.push(await chatcraft.theme.contribute(tokens));
+  }));
+
+  $('resetColor').addEventListener('click', () => guard(async () => {
+    tokens = {};
+    await chatcraft.theme.reset();
+  }));
+
+  document.querySelectorAll('[data-preset]').forEach((button) => {
+    button.addEventListener('click', () => guard(async () => {
+      tokens = { ...tokens, ...PRESETS[button.dataset.preset] };
+      writeColors(tokens);
+      undo.push(await chatcraft.theme.contribute(tokens));
+    }));
+  });
+
+  // ---- 方案 ----
+  async function renderSchemes() {
+    const schemes = await chatcraft.storage.get('schemes', {});
+    const active = await chatcraft.storage.get('active', null);
+    const list = $('schemeList');
+    list.innerHTML = '';
+    const names = Object.keys(schemes);
+    if (names.length === 0) {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="name muted">还没有方案</span>';
+      list.append(li);
+    }
+    for (const name of names) {
+      const li = document.createElement('li');
+      if (name === active) li.classList.add('active');
+      const label = document.createElement('span');
+      label.className = 'name';
+      label.textContent = name === active ? `${name}（使用中）` : name;
+      const applyButton = document.createElement('button');
+      applyButton.textContent = '应用';
+      applyButton.addEventListener('click', () => guard(() => applyScheme(name)));
+      const deleteButton = document.createElement('button');
+      deleteButton.textContent = '删除';
+      deleteButton.addEventListener('click', () => guard(async () => {
+        const current = await chatcraft.storage.get('schemes', {});
+        delete current[name];
+        await chatcraft.storage.set('schemes', current);
+        if ((await chatcraft.storage.get('active', null)) === name) {
+          await chatcraft.storage.set('active', null);
+        }
+        await renderSchemes();
+      }));
+      li.append(label, applyButton, deleteButton);
+      list.append(li);
+    }
+    fit();
+  }
+
+  $('save').addEventListener('click', () => guard(async () => {
+    const name = $('schemeName').value.trim();
+    if (!name) return fail('给方案起个名字');
+    const schemes = await chatcraft.storage.get('schemes', {});
+    schemes[name] = { layouts, decorations, tokens, savedAt: Date.now() };
+    await chatcraft.storage.set('schemes', schemes);
+    await chatcraft.storage.set('active', name);
+    $('schemeName').value = '';
+    await renderSchemes();
+  }));
+
+  async function clearAll() {
+    // undo 里存的是撤销函数，要调用它；直接 await 函数不会执行。
+    for (const dispose of undo.reverse()) {
+      try {
+        if (typeof dispose === 'function') await dispose();
+      } catch {
+        /* 已失效的撤销忽略 */
+      }
+    }
+    undo = [];
+    layouts = {};
+    decorations = {};
+    tokens = {};
+    await chatcraft.theme.reset();
+  }
+
+  async function applyScheme(name) {
+    const schemes = await chatcraft.storage.get('schemes', {});
+    const scheme = schemes[name];
+    if (!scheme) return fail('方案不存在');
+    await clearAll();
+    layouts = scheme.layouts ?? {};
+    decorations = scheme.decorations ?? {};
+    tokens = scheme.tokens ?? {};
+    if (Object.keys(tokens).length > 0) {
+      undo.push(await chatcraft.theme.contribute(tokens));
+      writeColors(tokens);
+    }
+    for (const [target, layout] of Object.entries(layouts)) {
+      undo.push(await chatcraft.modules.resize(target, layout));
+    }
+    for (const [target, decoration] of Object.entries(decorations)) {
+      if (decoration.slot) undo.push(await chatcraft.modules.move(target, decoration.slot, decoration.order));
+      else if (decoration.order !== undefined) undo.push(await chatcraft.modules.decorate(target, { order: decoration.order }));
+    }
+    await chatcraft.storage.set('active', name);
+    await loadModules();
+    await renderSchemes();
+  }
+
+  $('resetAll').addEventListener('click', () => guard(async () => {
+    await clearAll();
+    await chatcraft.storage.set('active', null);
+    await loadModules();
+    await renderSchemes();
+  }));
+
+  chatcraft.onInit(() => guard(async () => {
+    await loadModules();
+    await renderSchemes();
+    const active = await chatcraft.storage.get('active', null);
+    if (active) {
+      const schemes = await chatcraft.storage.get('schemes', {});
+      if (schemes[active]) {
+        layouts = schemes[active].layouts ?? {};
+        decorations = schemes[active].decorations ?? {};
+        tokens = schemes[active].tokens ?? {};
+        writeColors(tokens);
+      }
+    }
+    fit();
+  }));
+</script>

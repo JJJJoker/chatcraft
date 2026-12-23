@@ -1,0 +1,87 @@
+# ChatCraft 部署：本机服务 + 反向隧道 + 远程 nginx
+
+**现状：已上线** <https://yuntan.tth-test.top/chatcraft/>
+
+服务全部跑在本机，远程服务器只做公网入口。
+
+```
+浏览器 https://yuntan.tth-test.top/chatcraft/
+   ↓
+远程 nginx（116.62.47.225）
+   ├─ /chatcraft/                     → 127.0.0.1:13700
+   └─ /api/ /auth/ /oauth/
+      /.well-known/chatto /assets/files/  → 127.0.0.1:13700
+   ↓ SSH 反向隧道（com.tth.servers-tunnel）
+本机 gateway.mjs :13700
+   ├─ /chatcraft/*  → app/dist 静态文件（SPA 回退）
+   └─ API 前缀      → 本机 Chatto 127.0.0.1:4000（含 WebSocket 裸 TCP 转发）
+   └─ /market/*     → 官方插件市场（只读，见 ../market/README.md）
+```
+
+## 为什么 API 也在根路径
+
+`@chatto/client` 用绝对路径（`/api/connect`、`/auth/login`、`/api/realtime`），且密码登录要求服务器地址不带路径。所以 Chatto 不能挂在 `/chatcraft` 子路径下。做法是：公网只暴露 `/chatcraft` 这一个页面前缀，客户端硬编码的那几个 API 前缀同样经隧道回到本机网关，由网关转给本机 Chatto。**Chatto 本身不直接对外**。
+
+## 注册入口
+
+`POST /chatcraft-api/register`（`deploy/register.mjs`）：用本机 operator API 建号，绕开 Chatto 的邮箱唯一约束，**同一邮箱可注册多个账号**。参数 `{ login, password, displayName?, email? }`，成功后客户端走正常密码登录。
+
+- operator socket 只在网关进程内用，不对外暴露。
+- 校验用户名格式与密码长度；按真实客户端 IP（12 次/小时）与全局（60 次/小时）限速。
+- 不代理任何管理操作。
+- 新用户自动加入 `CHATCRAFT_DEFAULT_ROOMS`（默认 general）。
+
+## 组成
+
+| 位置 | 内容 |
+|---|---|
+| 本机 `deploy/gateway.mjs` | 网关：静态前端 + API 反代 + WebSocket 转发，监听 13700 |
+| 本机 `~/Servers/chatcraft/run-chatto.sh` | 启动 Chatto（launchd `com.tth.chatto`） |
+| 本机 `~/Servers/chatcraft/run-gateway.sh` | 启动网关（launchd `com.tth.chatcraft-gateway`） |
+| 本机 `~/Servers/tunnel.sh` | 反向隧道端口表，已加 `13700`（launchd `com.tth.servers-tunnel`） |
+| 远程 `/etc/nginx/conf.d/chatcraft-map.conf` | WebSocket 升级映射（http 层） |
+| 远程 `/etc/nginx/inc/chatcraft-path.conf` | location 片段，被 `chatjudge.conf` 的 server 块 include |
+
+启动脚本放在 `~/Servers/chatcraft/` 而不是项目目录：launchd 执行 Desktop 下的脚本会被 macOS 隐私保护拒绝（`Operation not permitted`）。
+
+## 更新前端
+
+```sh
+cd ../app
+npx vite build --base=/chatcraft/     # 产物直接写到 app/dist，网关立即生效
+```
+
+不用重启网关，也不用碰远程。
+
+## 运维
+
+```sh
+# 状态
+launchctl list | grep -E 'chatto|chatcraft-gateway|servers-tunnel'
+curl -s https://yuntan.tth-test.top/.well-known/chatto
+
+# 重启
+launchctl kickstart -k gui/$(id -u)/com.tth.chatto
+launchctl kickstart -k gui/$(id -u)/com.tth.chatcraft-gateway
+launchctl kickstart -k gui/$(id -u)/com.tth.servers-tunnel
+
+# 日志
+tail -f ../.server/chatto.err.log
+tail -f gateway.err.log
+ssh -i ~/.ssh/id_server root@116.62.47.225 'tail -f /var/log/nginx/error.log'
+```
+
+## 从零重建
+
+1. 本机：`cd ../.server && ./chatto run -c chatto.toml`（或用上面的 launchd）。
+2. 本机：`node deploy/gateway.mjs 13700`。
+3. 隧道：把 `13700` 加进 `~/Servers/tunnel.sh` 的 `PORTS`，重启 `com.tth.servers-tunnel`。
+4. 远程：上传 `nginx-chatcraft-map.conf` 到 `/etc/nginx/conf.d/`，`nginx-chatcraft-path.conf` 到 `/etc/nginx/inc/`，在主站 server 块里 `include /etc/nginx/inc/chatcraft-path.conf;`，然后 `nginx -t && systemctl reload nginx`。
+
+## 注意
+
+- **依赖本机在线**：本机关机或隧道断开，公网就不可用。这是「服务在本地」的必然代价。
+- **开放注册**：默认任何人可注册。要收紧，改 `.server/chatto.toml` 的 `auth.direct_registration = false`，或设 `max_verified_accounts` 上限。
+- **建群权限**：Chatto 默认只有管理员能建频道房间。人人可建群需要跑一次 `.server/grant-permissions.sh`。
+- **备份**：`.server/data` 与 `.server/chatto.toml` 一起备份；toml 里的加密密钥丢了数据就解不开。
+- 远程还有一份 `install-server.sh` + `chatto.service` + `nginx-chatcraft.conf`，那是「把 Chatto 装在远程服务器上」的方案，当前没有采用，留作备选。

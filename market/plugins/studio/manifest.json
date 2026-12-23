@@ -1,0 +1,1 @@
+{"id": "top.chatcraft.studio", "name": "界面定制", "version": "1.0.0", "description": "调各个模块的位置、大小、颜色，存成自己的界面方案。内置四套配色预设，方案随插件启用自动恢复。", "author": "ChatCraft 官方", "homepage": "https://yuntan.tth-test.top/chatcraft/", "permissions": ["ui.modules", "ui.layout", "ui.theme", "storage"], "tags": ["界面", "美化", "官方示例"]}
