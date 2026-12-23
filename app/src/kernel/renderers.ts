@@ -11,6 +11,8 @@ import type { ExtPart } from './cep';
 export type RenderContext = {
   roomId: string;
   messageId: string;
+  /** 整条消息只有信封、没有可见文本：说明它是纯数据消息。 */
+  onlyEnvelope?: boolean;
 };
 
 export type RenderAction = {
@@ -32,7 +34,9 @@ export type RenderOutput =
       lines: string[];
       actions: RenderAction[];
     }
-  | { kind: 'unsupported'; type: string; reason: string };
+  | { kind: 'unsupported'; type: string; reason: string }
+  /** 不在时间线里占位（例如投票记录这类纯数据消息）。 */
+  | { kind: 'hidden'; type: string };
 
 export type Renderer = {
   id: string;

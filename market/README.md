@@ -70,6 +70,31 @@ market/
 
 申请能力：`ui.modules`、`messages.read`、`messages.send`、`rooms.read`、`notify`、`storage`。
 
+**群投票** `top.chatcraft.poll`
+
+群里发起可点选的投票，装了插件的成员才能看到卡片并参与统计。
+
+- 单选 / 多选（最多 N 项）、匿名、截止时间
+- 随时改票或撤票；一人一票，重复投以最后一次为准
+- 发起人可提前结束；结束后锁定结果
+- 实时票数与百分比进度条
+
+**协议**（三种 CEP 信封）：
+
+| type | 含义 |
+|---|---|
+| `top.chatcraft.poll.create` | 发起，payload 是完整题目定义 |
+| `top.chatcraft.poll.vote` | 投票，payload 只带 pollId + 选项下标 |
+| `top.chatcraft.poll.close` | 发起人提前结束 |
+
+**统计靠重放消息历史**，没有服务端状态。好处是换设备、后进群的人也能算出完整票数；代价是每次统计要读一段历史（有 4 秒缓存）。
+
+票与结束消息声明为 `hiddenTypes`，参与统计但不在时间线占位——不会刷屏。没装插件的人看到发起消息的 fallback 文本（题目与选项列表），技术载荷默认折叠。
+
+申请能力：`ui.modules`、`ui.renderers`、`messages.read`、`messages.send`、`rooms.read`、`storage`。
+
+> 匿名只影响展示：原始投票消息里仍带作者 id，能读历史的人理论上可还原。要真匿名需要服务端支持盲计票。
+
 ### 定制类
 
 **界面定制** `top.chatcraft.studio`：手动调各模块位置/大小/颜色，存命名方案。

@@ -104,6 +104,7 @@ export function isCapability(value: unknown): value is CapabilityId {
 /** 服务调用 → 需要的能力。未登记的调用一律拒绝。 */
 const CALL_CAPABILITIES: Record<string, CapabilityId> = {
   'messages.send': 'messages.send',
+  'messages.history': 'messages.read',
   'rooms.open': 'rooms.read',
   'rooms.list': 'rooms.read',
   'rooms.details': 'rooms.read',

@@ -1,0 +1,489 @@
+<!--
+  群投票插件界面。同一份文档承担两种角色，靠 context.kind 区分：
+  - kind === 'renderer'：消息里的投票卡片（可点选、看结果）
+  - 其他：侧边栏「投票」面板（发起新投票、列出本群投票）
+-->
+<div id="root"></div>
+
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .wrap { padding: 12px; display: grid; gap: 10px; }
+  h3 { margin: 0; font-size: 14px; }
+  h4 { margin: 0; font-size: 13px; }
+  .muted { color: var(--cc-muted, #8b93a1); font-size: 11.5px; }
+  label { display: grid; gap: 3px; font-size: 11px; color: var(--cc-muted, #8b93a1); }
+  input, select, textarea { width: 100%; padding: 5px 7px; font-size: 12px; }
+  textarea { resize: vertical; font-family: inherit; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row.wrap { flex-wrap: wrap; }
+  .row > button { flex: 1; }
+  /* 卡片底部按钮按内容宽度，不要被压成两行 */
+  .poll-foot .row > button { flex: none; white-space: nowrap; padding: 5px 11px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 10px; }
+  .checks label { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: inherit; }
+  .checks input { width: auto; margin: 0; }
+  .primary { border-color: var(--cc-accent, #4c8dff); color: var(--cc-accent, #4c8dff); font-weight: 600; }
+  .danger { border-color: var(--cc-error, #ff6b6b); color: var(--cc-error, #ff6b6b); }
+  .tiny { font-size: 10.5px; }
+
+  /* ---- 投票卡片 ---- */
+  .poll { padding: 11px 12px; display: grid; gap: 9px; }
+  .poll-head { display: grid; gap: 3px; }
+  .poll-q { font-size: 13.5px; font-weight: 600; line-height: 1.45; }
+  .poll-meta { display: flex; flex-wrap: wrap; gap: 7px; font-size: 10.5px; color: var(--cc-muted, #8b93a1); }
+  .badge { padding: 1px 6px; border: 1px solid var(--cc-border, #2b3038); border-radius: 999px; }
+  .badge.live { border-color: var(--cc-accent, #4c8dff); color: var(--cc-accent, #4c8dff); }
+  .badge.ended { border-color: var(--cc-muted, #8b93a1); }
+
+  .opts { display: grid; gap: 6px; }
+  .opt {
+    position: relative; display: block; width: 100%; text-align: left;
+    padding: 7px 10px; overflow: hidden; cursor: pointer;
+    border: 1px solid var(--cc-border, #2b3038); border-radius: 7px;
+    background: transparent;
+  }
+  .opt[disabled] { cursor: default; }
+  .opt .bar {
+    position: absolute; inset: 0 auto 0 0; z-index: 0;
+    background: color-mix(in srgb, var(--cc-accent, #4c8dff) 16%, transparent);
+    transition: width .3s ease;
+  }
+  .opt.mine { border-color: var(--cc-accent, #4c8dff); }
+  .opt.mine .bar { background: color-mix(in srgb, var(--cc-accent, #4c8dff) 26%, transparent); }
+  .opt-line { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .opt-text { font-size: 12.5px; word-break: break-word; }
+  .opt-num { font-size: 11px; color: var(--cc-muted, #8b93a1); white-space: nowrap; }
+  .opt-mark { margin-right: 5px; }
+  .poll-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .err { color: var(--cc-error, #ff6b6b); font-size: 11px; }
+
+  /* ---- 面板 ---- */
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { flex: 1; padding: 5px 8px; font-size: 12px; }
+  .tabs button.on { border-color: var(--cc-accent, #4c8dff); color: var(--cc-accent, #4c8dff); }
+  section { display: grid; gap: 9px; }
+  section[hidden] { display: none; }
+  .opt-row { display: flex; gap: 6px; align-items: center; }
+  .opt-row input { flex: 1; }
+  .opt-row button { flex: none; padding: 3px 8px; font-size: 11px; }
+  .poll-list { display: grid; gap: 6px; max-height: 320px; overflow-y: auto; }
+  .poll-item { padding: 7px 9px; border: 1px solid var(--cc-border, #2b3038); border-radius: 6px; display: grid; gap: 3px; }
+  .poll-item-q { font-size: 12.5px; font-weight: 600; }
+  .empty { font-size: 11.5px; color: var(--cc-muted, #8b93a1); padding: 4px 0; }
+</style>
+
+<script>
+  const ID = 'top.chatcraft.poll';
+  const T_CREATE = ID + '.create';
+  const ACTION_EVENT = ID + '.action';
+  const RESULT_EVENT = ID + '.result';
+  const REFRESH_EVENT = ID + '.refresh';
+
+  let seq = 0;
+  const pending = new Map();
+
+  // worker 通过命名空间事件回结果，这里按 requestId 派发。
+  chatcraft.events.on(RESULT_EVENT, (payload) => {
+    const entry = pending.get(payload.requestId);
+    if (!entry) return;
+    pending.delete(payload.requestId);
+    if (payload.ok) entry.resolve(payload.data);
+    else entry.reject(new Error(typeof payload.data === 'string' ? payload.data : '操作失败'));
+  });
+
+  function act(action, extra) {
+    const requestId = 'q' + (++seq) + '-' + Date.now().toString(36);
+    return new Promise((resolve, reject) => {
+      pending.set(requestId, { resolve, reject });
+      chatcraft.events.emit(ACTION_EVENT, { action, requestId, ...(extra ?? {}) }).catch(reject);
+      setTimeout(() => {
+        if (pending.has(requestId)) {
+          pending.delete(requestId);
+          reject(new Error('操作超时'));
+        }
+      }, 20000);
+    });
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function grow() {
+    chatcraft.resize(document.body.scrollHeight + 8);
+  }
+
+  function fmtDeadline(ts) {
+    if (!ts) return '不限时';
+    return new Date(ts).toLocaleString('zh-CN', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  // ================= 投票卡片 =================
+  function renderCard(context) {
+    const root = document.getElementById('root');
+    const part = context.part ?? {};
+    const payload = part.payload ?? {};
+    const roomId = context.roomId;
+    const messageId = context.messageId;
+    const isCreate = part.type === T_CREATE;
+    // 票与结束消息由 hiddenTypes 声明为不占位，正常不会走到这里。
+    if (!isCreate) {
+      root.textContent = '';
+      grow();
+      return;
+    }
+
+    const pollId = String(payload.pollId ?? messageId);
+    let state = null;
+    let busy = false;
+    let error = null;
+    /** 多选时的暂存选择，提交前可改 */
+    let draft = [];
+
+    async function refresh() {
+      try {
+        state = await act('tally', { roomId, pollId });
+        if (state && state.multi) draft = [...(state.myChoices ?? [])];
+      } catch (cause) {
+        error = String(cause?.message ?? cause);
+      }
+      paint();
+    }
+
+    async function submit(choices) {
+      if (busy) return;
+      busy = true;
+      error = null;
+      paint();
+      try {
+        await act('vote', { roomId, pollId, choices });
+        await refresh();
+      } catch (cause) {
+        error = String(cause?.message ?? cause);
+      } finally {
+        busy = false;
+        paint();
+      }
+    }
+
+    async function closePoll() {
+      if (busy) return;
+      busy = true;
+      paint();
+      try {
+        await act('close', { roomId, pollId });
+        await refresh();
+      } catch (cause) {
+        error = String(cause?.message ?? cause);
+      } finally {
+        busy = false;
+        paint();
+      }
+    }
+
+    function paint() {
+      root.textContent = '';
+      const card = el('div', 'poll');
+
+      const head = el('div', 'poll-head');
+      const question = el('div', 'poll-q', state ? state.question : String(payload.question ?? '投票'));
+      head.append(question);
+
+      const meta = el('div', 'poll-meta');
+      if (state) {
+        const status = el('span', 'badge ' + (state.ended ? 'ended' : 'live'), state.ended ? (state.closed ? '已结束' : '已截止') : '进行中');
+        meta.append(status);
+        meta.append(el('span', null, state.multi ? `多选（最多 ${state.maxChoices} 项）` : '单选'));
+        if (state.anonymous) meta.append(el('span', null, '匿名'));
+        meta.append(el('span', null, `${state.totalVoters} 人参与`));
+        meta.append(el('span', null, '截止 ' + fmtDeadline(state.deadline)));
+      } else {
+        meta.append(el('span', null, '加载中…'));
+      }
+      head.append(meta);
+      card.append(head);
+
+      if (state) {
+        const opts = el('div', 'opts');
+        const total = Math.max(state.totalVotes, 1);
+        state.options.forEach((label, index) => {
+          const mine = state.multi ? draft.includes(index) : (state.myChoices ?? []).includes(index);
+          const button = el('button', 'opt' + (mine ? ' mine' : ''));
+          button.type = 'button';
+          const canPick = state.canVote && !busy;
+          if (!canPick) button.disabled = true;
+
+          const bar = el('span', 'bar');
+          bar.style.width = Math.round((state.counts[index] / total) * 100) + '%';
+          button.append(bar);
+
+          const line = el('span', 'opt-line');
+          const text = el('span', 'opt-text');
+          if (mine) text.append(el('span', 'opt-mark', state.multi ? '☑' : '●'));
+          text.append(document.createTextNode(label));
+          const count = state.counts[index];
+          const pct = state.totalVotes ? Math.round((count / state.totalVotes) * 100) : 0;
+          const num = el('span', 'opt-num', `${count} 票 · ${pct}%`);
+          line.append(text, num);
+          button.append(line);
+
+          button.addEventListener('click', () => {
+            if (!canPick) return;
+            if (state.multi) {
+              if (draft.includes(index)) draft = draft.filter((i) => i !== index);
+              else if (draft.length < state.maxChoices) draft.push(index);
+              else { error = `最多选 ${state.maxChoices} 项`; }
+              paint();
+            } else {
+              void submit([index]);
+            }
+          });
+          opts.append(button);
+        });
+        card.append(opts);
+
+        const foot = el('div', 'poll-foot');
+        const left = el('div', 'muted tiny');
+        if (!state.canVote) {
+          left.textContent = state.ended ? '投票已结束，以上为最终结果' : '登录后可参与';
+        } else if (state.multi) {
+          left.textContent = draft.length ? `已选 ${draft.length} / ${state.maxChoices} 项` : '勾选后点提交';
+        } else {
+          left.textContent = (state.myChoices ?? []).length ? '点其他选项可改票' : '点一个选项即投票';
+        }
+        foot.append(left);
+
+        const acts = el('div', 'row');
+        acts.style.flex = 'none';
+        if (state.multi && state.canVote) {
+          const send = el('button', 'primary', busy ? '提交中…' : '提交');
+          send.type = 'button';
+          send.disabled = busy || draft.length === 0;
+          send.addEventListener('click', () => void submit(draft));
+          acts.append(send);
+          if ((state.myChoices ?? []).length) {
+            const clear = el('button', null, '撤票');
+            clear.type = 'button';
+            clear.disabled = busy;
+            clear.addEventListener('click', () => void submit([]));
+            acts.append(clear);
+          }
+        }
+        if (state.isCreator && !state.ended) {
+          const end = el('button', 'danger', '结束投票');
+          end.type = 'button';
+          end.disabled = busy;
+          end.addEventListener('click', () => void closePoll());
+          acts.append(end);
+        }
+        if (acts.childElementCount) foot.append(acts);
+        card.append(foot);
+      }
+
+      if (error) card.append(el('div', 'err', error));
+      root.append(card);
+      grow();
+    }
+
+    paint();
+    void refresh();
+
+    // 别人投票后刷新
+    chatcraft.events.on(REFRESH_EVENT, (payload2) => {
+      if (payload2.pollId === pollId) void refresh();
+    });
+  }
+
+  // ================= 发起面板 =================
+  function renderPanel() {
+    const root = document.getElementById('root');
+    root.textContent = '';
+    const wrap = el('div', 'wrap');
+
+    const head = el('div', 'row');
+    head.append(el('h3', null, '群投票'));
+    wrap.append(head);
+    wrap.append(el('p', 'muted', '发起后群里会出现可点选的卡片。只有装了本插件的成员能看到卡片并参与统计。'));
+
+    const tabs = el('div', 'tabs');
+    const tabNew = el('button', 'on', '发起');
+    const tabList = el('button', null, '本群投票');
+    tabs.append(tabNew, tabList);
+    wrap.append(tabs);
+
+    // --- 发起 ---
+    const secNew = el('section');
+    const qLabel = el('label', null, '问题');
+    const question = el('textarea');
+    question.rows = 2;
+    question.placeholder = '例如：周五团建去哪儿？';
+    qLabel.append(question);
+    secNew.append(qLabel);
+
+    secNew.append(el('div', 'muted', '选项（至少 2 个，最多 20 个）'));
+    const optBox = el('div', 'opts');
+    const optionInputs = [];
+    function addOption(value) {
+      const row = el('div', 'opt-row');
+      const input = el('input');
+      input.value = value ?? '';
+      input.placeholder = '选项 ' + (optionInputs.length + 1);
+      const del = el('button', null, '×');
+      del.type = 'button';
+      del.addEventListener('click', () => {
+        const index = optionInputs.indexOf(input);
+        if (index >= 0) optionInputs.splice(index, 1);
+        row.remove();
+        grow();
+      });
+      row.append(input, del);
+      optionInputs.push(input);
+      optBox.append(row);
+      grow();
+    }
+    addOption('');
+    addOption('');
+    secNew.append(optBox);
+    const more = el('button', null, '+ 加一个选项');
+    more.type = 'button';
+    more.addEventListener('click', () => addOption(''));
+    secNew.append(more);
+
+    const grid = el('div', 'grid2');
+    const modeLabel = el('label', null, '类型');
+    const mode = el('select');
+    for (const [value, text] of [['1', '单选'], ['2', '多选（最多 2 项）'], ['3', '多选（最多 3 项）'], ['0', '多选（不限）']]) {
+      const option = el('option', null, text);
+      option.value = value;
+      mode.append(option);
+    }
+    modeLabel.append(mode);
+    const dlLabel = el('label', null, '截止');
+    const deadline = el('select');
+    for (const [value, text] of [['0', '不限时'], ['30', '30 分钟后'], ['120', '2 小时后'], ['1440', '明天此时'], ['10080', '一周后']]) {
+      const option = el('option', null, text);
+      option.value = value;
+      deadline.append(option);
+    }
+    dlLabel.append(deadline);
+    grid.append(modeLabel, dlLabel);
+    secNew.append(grid);
+
+    const checks = el('div', 'checks');
+    const anonLabel = el('label');
+    const anon = el('input');
+    anon.type = 'checkbox';
+    anonLabel.append(anon, document.createTextNode('匿名（只显示票数）'));
+    checks.append(anonLabel);
+    secNew.append(checks);
+
+    const submit = el('button', 'primary', '发起投票');
+    submit.type = 'button';
+    const status = el('p', 'muted');
+    secNew.append(submit, status);
+    wrap.append(secNew);
+
+    // --- 列表 ---
+    const secList = el('section');
+    secList.hidden = true;
+    const listBox = el('div', 'poll-list');
+    const refreshBtn = el('button', null, '刷新');
+    refreshBtn.type = 'button';
+    secList.append(refreshBtn, listBox);
+    wrap.append(secList);
+
+    root.append(wrap);
+
+    function show(which) {
+      tabNew.classList.toggle('on', which === 'new');
+      tabList.classList.toggle('on', which === 'list');
+      secNew.hidden = which !== 'new';
+      secList.hidden = which !== 'list';
+      if (which === 'list') void loadList();
+      grow();
+    }
+    tabNew.addEventListener('click', () => show('new'));
+    tabList.addEventListener('click', () => show('list'));
+
+    async function loadList() {
+      listBox.textContent = '';
+      try {
+        const list = await act('list', {});
+        if (!list || list.length === 0) {
+          listBox.append(el('div', 'empty', '还没有发起过投票。'));
+        } else {
+          for (const item of list.slice(0, 30)) {
+            const card = el('div', 'poll-item');
+            card.append(el('div', 'poll-item-q', item.question));
+            const meta = el('div', 'muted tiny');
+            meta.textContent = `${item.options.length} 个选项 · ${item.multi ? '多选' : '单选'}${item.anonymous ? ' · 匿名' : ''} · ${fmtDeadline(item.deadline)}`;
+            card.append(meta);
+            const open = el('button', null, '打开所在会话');
+            open.type = 'button';
+            open.addEventListener('click', () => chatcraft.call('rooms.open', [item.roomId]).catch(() => {}));
+            card.append(open);
+            listBox.append(card);
+          }
+        }
+      } catch (cause) {
+        listBox.append(el('div', 'err', String(cause?.message ?? cause)));
+      }
+      grow();
+    }
+    refreshBtn.addEventListener('click', () => void loadList());
+
+    submit.addEventListener('click', async () => {
+      const text = question.value.trim();
+      const options = optionInputs.map((input) => input.value.trim()).filter(Boolean);
+      if (!text) { status.textContent = '问题不能为空'; return; }
+      if (options.length < 2) { status.textContent = '至少两个选项'; return; }
+      submit.disabled = true;
+      status.textContent = '发起中…';
+      try {
+        const context = chatcraft.context ?? {};
+        // 面板没有房间上下文，取当前会话
+        const rooms = await chatcraft.call('rooms.list', []);
+        const roomId = context.roomId ?? (rooms && rooms[0] && rooms[0].id);
+        if (!roomId) throw new Error('找不到会话，请先打开一个群');
+        const minutes = Number(deadline.value) || 0;
+        const maxChoices = mode.value === '0' ? options.length : Number(mode.value);
+        await act('create', {
+          input: {
+            roomId,
+            question: text,
+            options,
+            maxChoices,
+            anonymous: anon.checked,
+            deadline: minutes ? Date.now() + minutes * 60000 : 0
+          }
+        });
+        status.textContent = '已发起，去会话里看卡片';
+        question.value = '';
+        optionInputs.forEach((input) => { input.value = ''; });
+      } catch (cause) {
+        status.textContent = String(cause?.message ?? cause);
+      } finally {
+        submit.disabled = false;
+        grow();
+      }
+    });
+
+    grow();
+  }
+
+  chatcraft.onInit((context) => {
+    if (context && context.kind === 'renderer') renderCard(context);
+    else renderPanel();
+  });
+
+  // 面板模式下也要能拿到当前房间：监听会话切换
+  chatcraft.events.on('room.opened', () => {
+    const context = chatcraft.context ?? {};
+    if (context.kind !== 'renderer') grow();
+  });
+</script>

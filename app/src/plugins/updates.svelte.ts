@@ -103,15 +103,41 @@ function pickAsset(assets: ReleaseAsset[], platform: string): ReleaseAsset | nul
   return null;
 }
 
+/**
+ * 带超时的 GET。GitHub API 在部分网络下偶发不可达，
+ * 这里给 12 秒超时并重试一次，避免界面一直卡在「检查中」。
+ */
+async function getJson(url: string, attempts = 2): Promise<{ status: number; data: unknown }> {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: 'application/vnd.github+json' },
+        credentials: 'omit',
+        signal: controller.signal
+      });
+      const data = response.ok ? await response.json() : null;
+      return { status: response.status, data };
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 1200));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('网络不可达');
+}
+
 /** 没有 release 时退回到最新 tag（只有源码，没有安装包）。 */
 async function latestTag(): Promise<ReleaseInfo | null> {
   try {
-    const response = await fetch(
-      `https://api.github.com/repos/${REPO.owner}/${REPO.name}/tags?per_page=1`,
-      { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' }
+    const { status, data } = await getJson(
+      `https://api.github.com/repos/${REPO.owner}/${REPO.name}/tags?per_page=1`
     );
-    if (!response.ok) return null;
-    const list = (await response.json()) as Record<string, unknown>[];
+    if (status !== 200 || !Array.isArray(data)) return null;
+    const list = data as Record<string, unknown>[];
     const first = list[0];
     if (!first?.name) return null;
     const tag = String(first.name);
@@ -146,11 +172,10 @@ export const updates: Plugin = {
         state.status = 'checking';
         state.message = null;
         try {
-          const response = await fetch(
-            `https://api.github.com/repos/${REPO.owner}/${REPO.name}/releases/latest`,
-            { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' }
+          const { status, data: payload } = await getJson(
+            `https://api.github.com/repos/${REPO.owner}/${REPO.name}/releases/latest`
           );
-          if (response.status === 404) {
+          if (status === 404) {
             // 还没建 release，但有 tag 也算一个版本（只打了 tag 的情况）。
             const tagged = await latestTag();
             if (!tagged) {
@@ -166,8 +191,8 @@ export const updates: Plugin = {
             if (state.status === 'current') state.message = '已经是最新版本';
             return state;
           }
-          if (!response.ok) throw new Error(`GitHub 返回 ${response.status}`);
-          const data = (await response.json()) as Record<string, unknown>;
+          if (status !== 200) throw new Error(`GitHub 返回 ${status}`);
+          const data = (payload ?? {}) as Record<string, unknown>;
           const info: ReleaseInfo = {
             version: String(data.tag_name ?? '').replace(/^v/i, ''),
             tag: String(data.tag_name ?? ''),
@@ -188,7 +213,8 @@ export const updates: Plugin = {
           return state;
         } catch (error) {
           state.status = 'error';
-          state.message = error instanceof Error ? error.message : String(error);
+          const raw = error instanceof Error ? error.message : String(error);
+          state.message = /fetch|abort|network|不可达/i.test(raw) ? '暂时连不上 GitHub，稍后再试或到仓库页面查看' : raw;
           state.checkedAt = Date.now();
           return state;
         }

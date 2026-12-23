@@ -459,6 +459,12 @@ export class PluginHost {
     const running = this.#running.get(pluginId);
     const plugin = this.get(pluginId);
     if (!running || !plugin) throw new Error('插件未运行');
+    // 查自己的身份不需要额外授权。
+    if (method === 'session.whoami') {
+      const result = await this.#dispatch(pluginId, plugin, running, method, {});
+      this.#audit(pluginId, method, null, true);
+      return result;
+    }
     // undo 只认本插件自己拿到的句柄，句柄即凭证，不另占能力。
     if (method === 'undo') {
       const running2 = this.#running.get(pluginId);
@@ -571,19 +577,24 @@ export class PluginHost {
       case 'renderers.register': {
         const rendererId = `${pluginId}:${String(args.id ?? '')}`;
         const types = args.types === '*' ? '*' : Array.isArray(args.types) ? args.types.map(String) : [];
+        // 插件可声明某些 type 不在时间线占位（纯数据消息，如投票记录）。
+        const hidden = new Set(Array.isArray(args.hiddenTypes) ? args.hiddenTypes.map(String) : []);
         running.disposers.push(
           kernel.renderers.register({
             id: rendererId,
             pluginId,
             types,
             priority: typeof args.priority === 'number' ? args.priority : 0,
-            render: (part) => ({
-              kind: 'frame',
-              rendererId,
-              type: part.type,
-              srcdoc: this.document(pluginId),
-              pluginId
-            })
+            render: (part) =>
+              hidden.has(part.type)
+                ? { kind: 'hidden', type: part.type }
+                : {
+                    kind: 'frame',
+                    rendererId,
+                    type: part.type,
+                    srcdoc: this.document(pluginId),
+                    pluginId
+                  }
           })
         );
         return { id: rendererId };
@@ -681,6 +692,18 @@ export class PluginHost {
         const server = kernel.services.resolve<Transport>('transport').server;
         if (!server) throw new Error('未登录');
         return kernel.call(target, [server, ...callArgs]);
+      }
+
+      case 'session.whoami': {
+        // 只回自己的身份，不涉及他人数据，因此不另占能力。
+        const server = kernel.services.resolve<Transport>('transport').server;
+        if (!server) return null;
+        const viewer = server.viewerUser;
+        return {
+          userId: server.viewerId ?? null,
+          login: viewer?.login ?? null,
+          displayName: viewer?.displayName ?? null
+        };
       }
 
       case 'undo': {

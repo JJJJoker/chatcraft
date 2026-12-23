@@ -15,6 +15,15 @@ export type MessagesService = {
   timeline(server: Server, roomId: string): MessagesStore;
   /** 发送一条消息，返回消息 id。assetIds 非空时随消息带附件。 */
   send(server: Server, roomId: string, body: string, assetIds?: string[]): Promise<{ id: string }>;
+  /**
+   * 读一段历史消息，返回脱敏后的语义字段。
+   * 插件用它做跨消息聚合（例如投票统计）——只给正文与作者，不给协议细节。
+   */
+  history(
+    server: Server,
+    roomId: string,
+    options?: { pages?: number }
+  ): Promise<Array<{ id: string; authorId: string | null; body: string; at: string }>>;
 };
 
 export const messages: Plugin = {
@@ -22,6 +31,34 @@ export const messages: Plugin = {
   setup({ kernel, provide }) {
     provide('messages', {
       timeline: (server: Server, roomId: string) => server.rooms.messages(roomId),
+      async history(server: Server, roomId: string, options?: { pages?: number }) {
+        const store = server.rooms.messages(roomId);
+        // 等首屏就绪（realtime 首帧可能带隐私重置，这里只做有限等待）。
+        for (let attempt = 0; attempt < 80 && !store.isCurrent && !store.loadError; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        const pages = Math.min(Math.max(options?.pages ?? 1, 1), 10);
+        for (let page = 1; page < pages; page++) {
+          try {
+            await store.loadMore();
+          } catch {
+            break;
+          }
+        }
+        const result: Array<{ id: string; authorId: string | null; body: string; at: string }> = [];
+        for (const row of store.events) {
+          if (row.event.kind !== 'messagePosted') continue;
+          const body = row.event.body;
+          if (!body) continue;
+          result.push({
+            id: row.id,
+            authorId: row.actorId ?? null,
+            body,
+            at: row.createdAt
+          });
+        }
+        return result;
+      },
       send: async (server: Server, roomId: string, body: string, assetIds?: string[]) => {
         const text = body.trim();
         const assets = assetIds ?? [];

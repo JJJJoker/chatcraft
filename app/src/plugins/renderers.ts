@@ -26,7 +26,10 @@ export const defaultRenderers: Plugin = {
       pluginId: 'core.renderers',
       types: '*',
       priority: -100,
-      render(part) {
+      render(part, context) {
+        // 整条消息只有信封、没有可见文本时，说明它是纯数据消息（如投票记录）。
+        // 没装对应插件的人不该看到一堆 JSON——隐藏它，语义仍留在协议里。
+        if (context.onlyEnvelope) return { kind: 'hidden', type: part.type };
         return { kind: 'json', type: part.type, payload: part.payload };
       }
     });

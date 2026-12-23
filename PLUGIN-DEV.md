@@ -63,6 +63,8 @@ manifest.permissions 里申请的能力，启用前由你逐项授权。没有�
 | ui.automation | 注册自动化节点 | 低 |
 | messages.read | 订阅消息事件、读取会话 | 高 |
 | messages.send | 发送消息、发起私聊 | 高 |
+| messages.history(roomId, { pages }) | 读一段历史做聚合（如投票统计），只回正文与作者 | messages.read |
+| chatcraft.whoami() | 当前登录者身份（不需额外授权） | — |
 | rooms.read | 订阅房间事件、读取会话与成员 | 中 |
 | rooms.manage | 建群、改群名、邀请与移除成员 | 高 |
 | contacts.read | 读取好友、搜索用户 | 中 |
@@ -192,6 +194,17 @@ chatcraft.onInit((context) => {
   const { type, payload } = context.part;
   document.body.innerHTML = '<b>' + payload.question + '</b>';
   chatcraft.resize(document.body.scrollHeight);
+});
+```
+
+渲染器可以声明 hiddenTypes：这些信封是纯数据（例如投票记录），参与统计但不在时间线占位，避免刷屏。整条消息只有信封且都被隐藏时，这条消息完全不显示。
+
+```js
+chatcraft.renderers.register({
+  id: 'card',
+  types: ['com.example.poll.create', 'com.example.poll.vote'],
+  hiddenTypes: ['com.example.poll.vote'],
+  priority: 60
 });
 ```
 

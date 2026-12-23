@@ -141,7 +141,12 @@ self.chatcraft = {
   },
   /** 桌面通知（需要 notify 授权）。客户端走原生，网页走浏览器。 */
   notify: (title, body, roomId) =>
-    __call('call', { target: 'notifications.notify', args: [title, body, roomId] })
+    __call('call', { target: 'notifications.notify', args: [title, body, roomId] }),
+  /** 当前登录者身份（不需额外授权）。 */
+  whoami: () => __call('session.whoami', {}),
+  /** 读一段历史消息做聚合（需要 messages.read）。 */
+  history: (roomId, options) =>
+    __call('call', { target: 'messages.history', args: [roomId, options ?? {}] })
 };
 `;
 
@@ -281,7 +286,12 @@ window.chatcraft = {
   },
   /** 桌面通知（需要 notify 授权）。客户端走原生，网页走浏览器。 */
   notify: (title, body, roomId) =>
-    __call('call', { target: 'notifications.notify', args: [title, body, roomId] })
+    __call('call', { target: 'notifications.notify', args: [title, body, roomId] }),
+  /** 当前登录者身份（不需额外授权）。 */
+  whoami: () => __call('session.whoami', {}),
+  /** 读一段历史消息做聚合（需要 messages.read）。 */
+  history: (roomId, options) =>
+    __call('call', { target: 'messages.history', args: [roomId, options ?? {}] })
 };
 `;
 

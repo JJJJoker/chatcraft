@@ -454,6 +454,19 @@ AI 接口与市场
 **界面**
 槽位树 + 模块（见第 5 节）。设置页四个 tab：常规、插件市场、**我的插件**、高级（插件开发文档，含接口表与可复制示例，另有「当前结构」导出实时槽位与模块）。
 
+**渲染器可声明隐藏类型**
+`renderers.register({ hiddenTypes: [...] })`：某些信封是纯数据（如投票记录），参与统计但不该在时间线占位。渲染输出新增 `{ kind: 'hidden' }`；整条消息的所有 part 都隐藏时，MessageView 不渲染 article。
+
+**fallback 与渲染结果不重复显示**
+同一条消息既有信封又有 fallback 文本时，只在「信封真的被渲染成 frame/card」时隐藏文本。没装插件的人输出是 json/unsupported，这时必须保留 fallback，否则什么都看不到。未识别信封的 JSON 兜底改为默认折叠（`<details>`）。
+
+**新增 messages.history 与 session.whoami**
+- `messages.history(roomId, {pages})`：读一段历史做跨消息聚合（投票统计必需），只回正文与作者，不给协议细节。需 `messages.read`。
+- `session.whoami()`：查自己的身份，不占额外能力（不涉及他人数据）。
+
+**群投票插件**
+三种信封（create/vote/close），统计靠重放历史，无服务端状态。一人一票、改票覆盖、多选上限、匿名展示、截止与提前结束。详见 market/README.md。
+
 **客户端原生能力（与 web 的差异化）**
 同一份前端，`kernel/shell.ts` 检测 Tauri 壳后启用原生通道。
 

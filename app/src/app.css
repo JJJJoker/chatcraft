@@ -1331,3 +1331,42 @@ small {
   margin: 14px 0 6px;
   font-size: 13px;
 }
+
+/* 插件渲染器自带完整外观，不再套技术标签与边框 */
+.ext.plain {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+/* 未识别信封的兜底：默认折叠 */
+.ext.raw {
+  padding: 4px 8px;
+  background: transparent;
+  border-color: color-mix(in srgb, var(--cc-border) 60%, transparent);
+}
+
+.ext.raw > summary {
+  cursor: pointer;
+  font-size: 10.5px;
+  opacity: 0.6;
+  list-style: none;
+}
+
+.ext.raw > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ext.raw > summary::before {
+  content: '▸ ';
+}
+
+.ext.raw[open] > summary::before {
+  content: '▾ ';
+}
+
+.ext.raw pre {
+  margin: 6px 0 0;
+  font-size: 11px;
+  overflow-x: auto;
+}

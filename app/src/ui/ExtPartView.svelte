@@ -6,11 +6,12 @@
   let {
     part,
     roomId,
-    messageId
-  }: { part: ExtPart; roomId: string; messageId: string } = $props();
+    messageId,
+    onlyEnvelope = false
+  }: { part: ExtPart; roomId: string; messageId: string; onlyEnvelope?: boolean } = $props();
 
   // 渲染管线：语义（part）交给本地渲染器，渲染器只读不改。
-  const output = $derived(kernel.renderers.render(part, { roomId, messageId }));
+  const output = $derived(kernel.renderers.render(part, { roomId, messageId, onlyEnvelope }));
 
   let busy = $state(false);
   let error = $state<string | null>(null);
@@ -20,7 +21,7 @@
     busy = true;
     error = null;
     try {
-      await kernel.renderers.invoke(rendererId, action, part, { roomId, messageId });
+      await kernel.renderers.invoke(rendererId, action, part, { roomId, messageId, onlyEnvelope });
     } catch (cause) {
       error = cause instanceof Error ? cause.message : String(cause);
     } finally {
@@ -60,13 +61,15 @@
 </script>
 
 {#if output.kind === 'json'}
-  <div class="ext">
-    <span class="ext-type">{output.type}</span>
+  <!-- 没有对应插件时的兜底：技术细节默认收起，不干扰阅读 -->
+  <details class="ext raw">
+    <summary class="ext-type">{output.type}</summary>
     <pre>{JSON.stringify(output.payload, null, 2)}</pre>
-  </div>
+  </details>
+{:else if output.kind === 'hidden'}
+  <!-- 纯数据消息：不在时间线占位 -->
 {:else if output.kind === 'frame'}
-  <div class="ext">
-    <span class="ext-type">{output.type}</span>
+  <div class="ext plain">
     <iframe
       class="module-iframe"
       bind:this={frame}
