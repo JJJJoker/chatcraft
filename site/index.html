@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ChatCraft — 一切皆插件的开源即时通讯</title>
+<meta name="description" content="ChatCraft 是开源、一切皆插件、AI-native 的即时通讯客户端。整个界面由模块叠出来，官方 UI 与第三方插件走同一套接口。" />
+<meta name="theme-color" content="#0b0d12" />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<meta property="og:title" content="ChatCraft — 一切皆插件的开源即时通讯" />
+<meta property="og:description" content="聊天只是它的默认形态，界面与行为都可以被替换。" />
+<meta property="og:type" content="website" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true">
+  <span class="blob b1"></span>
+  <span class="blob b2"></span>
+  <span class="blob b3"></span>
+</div>
+
+<header class="nav">
+  <a class="brand" href="#top">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#bg)"/>
+      <path d="M9 12h14M9 17h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="22" cy="19.5" r="2.6" fill="#fff"/>
+      <defs><linearGradient id="bg" x1="0" y1="0" x2="32" y2="32">
+        <stop stop-color="#5b8cff"/><stop offset="1" stop-color="#a855f7"/>
+      </linearGradient></defs>
+    </svg>
+    <span>ChatCraft</span>
+  </a>
+  <nav class="links">
+    <a href="#what">是什么</a>
+    <a href="#features">特点</a>
+    <a href="#architecture">架构</a>
+    <a href="#philosophy">理念</a>
+    <a href="#showcase">展示</a>
+    <a href="#start">开始</a>
+  </nav>
+  <div class="nav-cta">
+    <a class="ghost" href="https://github.com/JJJJoker/chatcraft" target="_blank" rel="noreferrer">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      GitHub
+    </a>
+    <a class="primary" href="app/">在线试用</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============ Hero ============ -->
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">开源 · MIT · 一切皆插件 · AI-native</p>
+    <h1>聊天只是它的<br /><em>默认形态</em></h1>
+    <p class="lede">
+      ChatCraft 是一个完整的即时通讯客户端。但整个界面由模块叠出来——
+      <strong>官方 UI 和第三方插件走完全相同的接口</strong>。
+      插件能新增 tab、覆盖输入框、改任意模块的尺寸配色，甚至把会话列表从侧边搬到顶部。
+    </p>
+    <div class="hero-cta">
+      <a class="primary big" href="app/">
+        立即试用
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="ghost big" href="https://github.com/JJJJoker/chatcraft" target="_blank" rel="noreferrer">查看源码</a>
+    </div>
+    <p class="hint">无需注册即可体验 · 也可用用户名 + 密码一步注册（同一邮箱可建多个账号）</p>
+    <dl class="stats">
+      <div><dt>7</dt><dd>官方示例插件</dd></div>
+      <div><dt>2</dt><dd>运行时依赖</dd></div>
+      <div><dt>14</dt><dd>端到端测试套件</dd></div>
+      <div><dt>0</dt><dd>独立移动端分支</dd></div>
+    </dl>
+  </div>
+
+  <!-- Hero 动图：一条消息如何被不同客户端渲染成不同形态 -->
+  <figure class="hero-figure">
+    <svg viewBox="0 0 520 400" role="img" aria-label="同一条消息在不同客户端呈现不同形态">
+      <defs>
+        <linearGradient id="wire" x1="0" y1="0" x2="1" y2="0">
+          <stop stop-color="#5b8cff"/><stop offset="1" stop-color="#a855f7"/>
+        </linearGradient>
+        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- 协议信封 -->
+      <g class="envelope">
+        <rect x="150" y="18" width="220" height="62" rx="10" fill="#151925" stroke="#2b3346"/>
+        <text x="166" y="42" class="mono tiny fill-muted">CEP v1 · type</text>
+        <text x="166" y="62" class="mono small fill-accent">top.chatcraft.poll.create</text>
+        <circle cx="352" cy="34" r="4" fill="#5b8cff" class="pulse"/>
+      </g>
+
+      <!-- 分发线 -->
+      <path d="M260 80 L260 112 M260 112 L104 112 L104 148 M260 112 L260 148 M260 112 L416 112 L416 148"
+            stroke="url(#wire)" stroke-width="1.6" fill="none" class="wires"/>
+      <circle r="3.5" fill="#8ab4ff" filter="url(#soft)">
+        <animateMotion dur="3.2s" repeatCount="indefinite" path="M260 80 L260 112 L104 112 L104 148"/>
+      </circle>
+      <circle r="3.5" fill="#c4a2ff" filter="url(#soft)">
+        <animateMotion dur="3.2s" begin="0.4s" repeatCount="indefinite" path="M260 80 L260 112 L260 148"/>
+      </circle>
+      <circle r="3.5" fill="#7ee0c0" filter="url(#soft)">
+        <animateMotion dur="3.2s" begin="0.8s" repeatCount="indefinite" path="M260 80 L260 112 L416 112 L416 148"/>
+      </circle>
+
+      <!-- 三种呈现 -->
+      <g class="client c1">
+        <rect x="26" y="148" width="156" height="182" rx="12" fill="#121620" stroke="#2b3346"/>
+        <text x="42" y="172" class="tiny fill-muted">装了投票插件</text>
+        <rect x="42" y="184" width="124" height="20" rx="5" fill="#1d2432"/>
+        <text x="50" y="198" class="tiny fill-text">周五团建去哪儿？</text>
+        <g class="opt">
+          <rect x="42" y="212" width="124" height="22" rx="5" fill="#182031" stroke="#2f3a52"/>
+          <rect x="42" y="212" width="0" height="22" rx="5" fill="#5b8cff" opacity=".28">
+            <animate attributeName="width" values="0;78;78" dur="3.2s" repeatCount="indefinite"/>
+          </rect>
+          <text x="50" y="227" class="tiny fill-text">爬山</text>
+          <text x="150" y="227" class="tiny fill-muted" text-anchor="end">62%</text>
+        </g>
+        <g class="opt">
+          <rect x="42" y="240" width="124" height="22" rx="5" fill="#182031" stroke="#2f3a52"/>
+          <rect x="42" y="240" width="0" height="22" rx="5" fill="#a855f7" opacity=".26">
+            <animate attributeName="width" values="0;34;34" dur="3.2s" begin="0.3s" repeatCount="indefinite"/>
+          </rect>
+          <text x="50" y="255" class="tiny fill-text">剧本杀</text>
+          <text x="150" y="255" class="tiny fill-muted" text-anchor="end">27%</text>
+        </g>
+        <rect x="42" y="272" width="124" height="22" rx="5" fill="#182031" stroke="#2f3a52"/>
+        <text x="50" y="287" class="tiny fill-text">在家躺着</text>
+        <rect x="42" y="304" width="60" height="16" rx="8" fill="#5b8cff" opacity=".9"/>
+        <text x="72" y="316" class="tiny fill-white" text-anchor="middle">提交</text>
+      </g>
+
+      <g class="client c2">
+        <rect x="196" y="148" width="128" height="182" rx="12" fill="#121620" stroke="#2b3346"/>
+        <text x="212" y="172" class="tiny fill-muted">没装插件</text>
+        <rect x="212" y="184" width="96" height="112" rx="6" fill="#1a1f2b"/>
+        <text x="220" y="202" class="tiny fill-text">📊 投票</text>
+        <text x="220" y="220" class="tiny fill-muted">1. 爬山</text>
+        <text x="220" y="236" class="tiny fill-muted">2. 剧本杀</text>
+        <text x="220" y="252" class="tiny fill-muted">3. 桌游</text>
+        <text x="220" y="268" class="tiny fill-muted">4. 在家躺着</text>
+        <text x="220" y="288" class="tiny fill-dim">▸ 技术载荷</text>
+        <text x="212" y="316" class="tiny fill-dim">仍可读，不可点选</text>
+      </g>
+
+      <g class="client c3">
+        <rect x="338" y="148" width="156" height="182" rx="12" fill="#121620" stroke="#2b3346"/>
+        <text x="354" y="172" class="tiny fill-muted">终端风格插件</text>
+        <rect x="354" y="184" width="124" height="112" rx="4" fill="#050a05" stroke="#1d3a1d"/>
+        <text x="362" y="202" class="mono tiny fill-term">&gt; POLL_</text>
+        <text x="362" y="220" class="mono tiny fill-term">[x] 爬山</text>
+        <rect x="362" y="226" width="0" height="5" fill="#39ff6a" opacity=".7">
+          <animate attributeName="width" values="0;76;76" dur="3.2s" begin="0.6s" repeatCount="indefinite"/>
+        </rect>
+        <text x="362" y="248" class="mono tiny fill-term">[ ] 剧本杀</text>
+        <rect x="362" y="254" width="0" height="5" fill="#39ff6a" opacity=".45">
+          <animate attributeName="width" values="0;32;32" dur="3.2s" begin="0.9s" repeatCount="indefinite"/>
+        </rect>
+        <text x="362" y="276" class="mono tiny fill-term">[ ] 在家躺着</text>
+        <text x="362" y="292" class="mono tiny fill-term-dim">2 voters<tspan class="caret">_</tspan></text>
+        <text x="354" y="316" class="tiny fill-dim">同一份语义，另一种表现</text>
+      </g>
+
+      <text x="260" y="360" class="small fill-muted" text-anchor="middle">语义在协议层统一 · 表现由接收端本地插件决定</text>
+      <text x="260" y="382" class="tiny fill-dim" text-anchor="middle">同一条消息，三种客户端，三种形态</text>
+    </svg>
+  </figure>
+</section>
+
+<!-- ============ 是什么 ============ -->
+<section id="what" class="band">
+  <div class="wrap">
+    <h2>它是什么</h2>
+    <p class="section-lede">
+      一个能日常使用的聊天软件：群聊、私聊、好友、附件、表情回应、搜索、通知、多端同步都有。
+      与别的 IM 的根本区别在于——<strong>它不设边界</strong>。
+    </p>
+    <div class="cards three">
+      <article class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="4" y="6" width="32" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="8" y="10" width="10" height="20" rx="2" fill="currentColor" opacity=".25"/>
+            <rect x="21" y="10" width="11" height="9" rx="2" fill="currentColor" opacity=".45"/>
+            <rect x="21" y="22" width="11" height="8" rx="2" fill="currentColor" opacity=".2"/>
+            <rect class="swap" x="21" y="10" width="11" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2"/>
+          </svg>
+        </div>
+        <h3>一切皆模块</h3>
+        <p>内核只给机制：槽位树、事件总线、能力授权。官方 UI 自己也是 21 个模块，和第三方插件地位平等——可覆盖、装饰、移动、隐藏。</p>
+      </article>
+      <article class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M13 20h14M20 13v14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
+            <circle class="orbit" cx="20" cy="6" r="3" fill="currentColor"/>
+          </svg>
+        </div>
+        <h3>AI-native</h3>
+        <p>每个部件注册语义描述，AI 看到的语义树与 MCP 工具出自同一份声明。插件新增的按钮自动进入 AI 可控范围，无需单独适配。</p>
+      </article>
+      <article class="card">
+        <div class="card-icon">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="5" y="9" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <rect x="26" y="14" width="10" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path class="sync-a" d="M14 20h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path class="sync-b" d="M22 17l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h3>一份代码，全平台</h3>
+        <p>Web、桌面、移动端跑同一份前端。窄屏靠 CSS 媒体查询变一次一栏，没有独立的移动端分支。桌面壳额外提供原生通知与本地目录。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 特点 ============ -->
+<section id="features" class="band alt">
+  <div class="wrap">
+    <h2>有什么特点</h2>
+    <p class="section-lede">不是「预留几个扩展点」，而是同一套机制的自然结果。</p>
+
+    <div class="feature-grid">
+      <article class="feature">
+        <span class="tagline">插件系统</span>
+        <h3>沙箱 + 逐项授权</h3>
+        <p>逻辑跑在 Worker（禁网），界面跑在 sandboxed iframe。每次调用都校验能力并记审计日志。随时启用 / 关闭 / 热加载，关闭即撤销全部改动。</p>
+        <ul class="ticks">
+          <li>官方市场一键安装，sha256 校验</li>
+          <li>11 项能力，按风险分级</li>
+          <li>插件间用命名空间事件协作</li>
+        </ul>
+      </article>
+
+      <article class="feature">
+        <span class="tagline">协议可扩展</span>
+        <h3>CEP 信封</h3>
+        <p>结构化内容承载于普通消息体的 fenced block，块外必有人类可读 fallback。纯文本客户端、推送、服务端搜索都能用。</p>
+        <pre class="code"><code>可见的 fallback 文本
+
+```chatcraft
+{"v":1,"type":"top.chatcraft.poll.create",
+ "payload":{ … }}
+```</code></pre>
+      </article>
+
+      <article class="feature">
+        <span class="tagline">跨设备</span>
+        <h3>装一次，跟着账号走</h3>
+        <p>安装记录（含插件源码与授权）、主题、插件数据、好友库、群偏好都随账号同步。换设备登录自动恢复，不用重新下载。</p>
+        <ul class="ticks">
+          <li>快照带 revision，冲突按版本合并</li>
+          <li>超限自动分片传输</li>
+          <li>聊天记录本身就在服务端</li>
+        </ul>
+      </article>
+
+      <article class="feature">
+        <span class="tagline">客户端独有</span>
+        <h3>原生通知与本地目录</h3>
+        <p>关窗不退出，托盘常驻继续收消息；Dock / 任务栏真实角标；开机自启。还能让你自己指定一个目录读写文件——网页版做不到。</p>
+        <ul class="ticks">
+          <li>路径必经系统对话框选定</li>
+          <li>挡 <code>..</code> 与符号链接逃逸</li>
+          <li>Rust 单元测试覆盖</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 架构 ============ -->
+<section id="architecture" class="band">
+  <div class="wrap">
+    <h2>怎么搭起来的</h2>
+    <p class="section-lede">内核 2.5k 行只给机制，其余全是可替换的模块。</p>
+
+    <figure class="arch">
+      <svg viewBox="0 0 900 470" role="img" aria-label="ChatCraft 分层架构">
+        <defs>
+          <linearGradient id="lay" x1="0" y1="0" x2="1" y2="0">
+            <stop stop-color="#5b8cff" stop-opacity=".18"/><stop offset="1" stop-color="#a855f7" stop-opacity=".1"/>
+          </linearGradient>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" fill="#5b8cff"/>
+          </marker>
+        </defs>
+
+        <!-- 层：表现 -->
+        <g class="layer">
+          <rect x="30" y="20" width="840" height="96" rx="12" fill="url(#lay)" stroke="#2b3346"/>
+          <text x="50" y="46" class="label">表现层 · 全是模块，可被替换</text>
+          <g class="chips">
+            <rect x="50" y="58" width="118" height="40" rx="8" fill="#161b28" stroke="#33405c"/>
+            <text x="109" y="83" class="small fill-text" text-anchor="middle">官方 UI 模块</text>
+            <rect x="182" y="58" width="118" height="40" rx="8" fill="#161b28" stroke="#33405c"/>
+            <text x="241" y="83" class="small fill-text" text-anchor="middle">风格插件 ×4</text>
+            <rect x="314" y="58" width="118" height="40" rx="8" fill="#161b28" stroke="#33405c"/>
+            <text x="373" y="83" class="small fill-text" text-anchor="middle">工具插件 ×2</text>
+            <rect x="446" y="58" width="118" height="40" rx="8" fill="#161b28" stroke="#33405c"/>
+            <text x="505" y="83" class="small fill-text" text-anchor="middle">渲染器</text>
+            <rect x="578" y="58" width="130" height="40" rx="8" fill="#161b28" stroke="#33405c"/>
+            <text x="643" y="83" class="small fill-text" text-anchor="middle">你的插件</text>
+            <rect x="722" y="58" width="128" height="40" rx="8" fill="#161b28" stroke="#3a4a6b" stroke-dasharray="4 3"/>
+            <text x="786" y="83" class="small fill-muted" text-anchor="middle">AI / automation</text>
+          </g>
+        </g>
+
+        <!-- 层：内核 -->
+        <g class="layer">
+          <rect x="30" y="140" width="840" height="128" rx="12" fill="#12161f" stroke="#3a4a6b"/>
+          <text x="50" y="166" class="label accent">内核 · 只给机制，不含业务</text>
+          <g>
+            <rect x="50" y="180" width="150" height="34" rx="7" fill="#1a2130" stroke="#2f3a52"/>
+            <text x="125" y="202" class="small fill-text" text-anchor="middle">模块注册表</text>
+            <rect x="212" y="180" width="150" height="34" rx="7" fill="#1a2130" stroke="#2f3a52"/>
+            <text x="287" y="202" class="small fill-text" text-anchor="middle">事件总线</text>
+            <rect x="374" y="180" width="150" height="34" rx="7" fill="#1a2130" stroke="#2f3a52"/>
+            <text x="449" y="202" class="small fill-text" text-anchor="middle">能力授权网关</text>
+            <rect x="536" y="180" width="150" height="34" rx="7" fill="#1a2130" stroke="#2f3a52"/>
+            <text x="611" y="202" class="small fill-text" text-anchor="middle">渲染管线</text>
+            <rect x="698" y="180" width="152" height="34" rx="7" fill="#1a2130" stroke="#2f3a52"/>
+            <text x="774" y="202" class="small fill-text" text-anchor="middle">账号同步</text>
+          </g>
+          <text x="50" y="240" class="tiny fill-muted">服务表 · automation 语义树 · 主题 token · 外壳桥（Tauri）· 本地存储</text>
+          <text x="50" y="258" class="tiny fill-dim">底层驱动与通信协议不对插件开放——插件看到的是语义，不是实现</text>
+        </g>
+
+        <!-- 层：领域插件 -->
+        <g class="layer">
+          <rect x="30" y="292" width="840" height="76" rx="12" fill="#12161f" stroke="#2b3346"/>
+          <text x="50" y="318" class="label">领域插件 · 官方实现，同样可替换</text>
+          <text x="50" y="344" class="small fill-muted">transport · rooms · messages · contacts · attachments · reactions · search · notifications · profile · localdata · updates</text>
+        </g>
+
+        <!-- 层：后端 -->
+        <g class="layer">
+          <rect x="30" y="392" width="840" height="60" rx="12" fill="#0f131b" stroke="#2b3346"/>
+          <text x="50" y="418" class="label">后端 · Chatto 官方 server（不自研）</text>
+          <text x="50" y="440" class="tiny fill-muted">实时同步 · 权限 · 资产存储 · 搜索索引 · Web Push　｜　嵌入式 NATS JetStream，正文落盘加密</text>
+        </g>
+
+        <!-- 连接线 -->
+        <g class="flows" stroke="#5b8cff" stroke-width="1.4" fill="none" opacity=".55">
+          <path d="M450 116 L450 140" marker-end="url(#arrow)"/>
+          <path d="M450 268 L450 292" marker-end="url(#arrow)"/>
+          <path d="M450 368 L450 392" marker-end="url(#arrow)"/>
+        </g>
+        <circle r="3" fill="#8ab4ff">
+          <animateMotion dur="2.6s" repeatCount="indefinite" path="M450 116 L450 140"/>
+        </circle>
+        <circle r="3" fill="#8ab4ff">
+          <animateMotion dur="2.6s" begin="0.5s" repeatCount="indefinite" path="M450 268 L450 292"/>
+        </circle>
+        <circle r="3" fill="#8ab4ff">
+          <animateMotion dur="2.6s" begin="1s" repeatCount="indefinite" path="M450 368 L450 392"/>
+        </circle>
+      </svg>
+      <figcaption>每一层都能被插件包装或接管；内核不认识任何具体业务。</figcaption>
+    </figure>
+
+    <!-- 插件生命周期动图 -->
+    <figure class="lifecycle">
+      <h3>插件的一生</h3>
+      <svg viewBox="0 0 900 150" role="img" aria-label="插件安装到关闭的生命周期">
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0 L10 5 L0 10 z" fill="#7ee0c0"/>
+          </marker>
+        </defs>
+        <g class="steps">
+          <g><rect x="14" y="40" width="150" height="56" rx="10" fill="#161b28" stroke="#33405c"/>
+             <text x="89" y="64" class="small fill-text" text-anchor="middle">下载 + 校验</text>
+             <text x="89" y="82" class="tiny fill-muted" text-anchor="middle">sha256 比对</text></g>
+          <g><rect x="196" y="40" width="150" height="56" rx="10" fill="#161b28" stroke="#33405c"/>
+             <text x="271" y="64" class="small fill-text" text-anchor="middle">逐项授权</text>
+             <text x="271" y="82" class="tiny fill-muted" text-anchor="middle">按风险分级</text></g>
+          <g><rect x="378" y="40" width="150" height="56" rx="10" fill="#161b28" stroke="#33405c"/>
+             <text x="453" y="64" class="small fill-text" text-anchor="middle">热加载</text>
+             <text x="453" y="82" class="tiny fill-muted" text-anchor="middle">Worker + iframe</text></g>
+          <g><rect x="560" y="40" width="150" height="56" rx="10" fill="#161b28" stroke="#33405c"/>
+             <text x="635" y="64" class="small fill-text" text-anchor="middle">运行中</text>
+             <text x="635" y="82" class="tiny fill-muted" text-anchor="middle">每次调用记审计</text></g>
+          <g><rect x="742" y="40" width="144" height="56" rx="10" fill="#1a1620" stroke="#5c3348"/>
+             <text x="814" y="64" class="small fill-text" text-anchor="middle">关闭</text>
+             <text x="814" y="82" class="tiny fill-muted" text-anchor="middle">全部改动撤销</text></g>
+        </g>
+        <g stroke="#7ee0c0" stroke-width="1.4" fill="none" opacity=".6">
+          <path d="M164 68 L196 68" marker-end="url(#a2)"/>
+          <path d="M346 68 L378 68" marker-end="url(#a2)"/>
+          <path d="M528 68 L560 68" marker-end="url(#a2)"/>
+          <path d="M710 68 L742 68" marker-end="url(#a2)"/>
+        </g>
+        <circle r="4" fill="#7ee0c0">
+          <animateMotion dur="4.4s" repeatCount="indefinite" path="M89 96 L89 118 L814 118 L814 96"/>
+        </circle>
+        <text x="450" y="136" class="tiny fill-dim" text-anchor="middle">关掉插件，界面回到原样——不留残留</text>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 设计理念 ============ -->
+<section id="philosophy" class="band alt">
+  <div class="wrap">
+    <h2>设计理念</h2>
+    <p class="section-lede">几个明确的「不做」，和几个坚持。</p>
+
+    <div class="principles">
+      <article class="principle">
+        <span class="num">01</span>
+        <h3>内核只给机制，不给策略</h3>
+        <p>内核不知道什么是「投票」或「好友」。它只提供槽位、事件、授权、渲染。业务全在插件里——包括官方自己的 UI。这让「替换官方行为」不需要开后门。</p>
+      </article>
+      <article class="principle">
+        <span class="num">02</span>
+        <h3>语义与表现分离</h3>
+        <p>协议只规定语义（type + payload），表现由接收端本地渲染器决定。所以同一条消息在不同客户端可以是卡片、纯文本，或完全不同的东西。</p>
+      </article>
+      <article class="principle">
+        <span class="num">03</span>
+        <h3>做好无障碍等于做好 AI 自动化</h3>
+        <p>部件注册语义描述而非坐标。AI 与人看到的是同一棵树，一份投入两处受益。插件新增的控件自动可被 AI 操作。</p>
+      </article>
+      <article class="principle">
+        <span class="num">04</span>
+        <h3>能力最小化，逐次校验</h3>
+        <p>插件只能做 manifest 声明且用户授权过的事。底层驱动与通信协议不在能力表里——插件没有任何途径接触它们。</p>
+      </article>
+      <article class="principle">
+        <span class="num">05</span>
+        <h3>不自研已经做好的东西</h3>
+        <p>后端用 Chatto 官方 server：实时同步、权限、资产存储都是成熟实现。省下的精力放在真正差异化的地方。</p>
+      </article>
+      <article class="principle">
+        <span class="num">06</span>
+        <h3>诚实标注限制</h3>
+        <p>没有 E2EE 就说没有；群名片只影响自己显示就写明；匿名投票的原始消息仍带作者 id 也直说。不假装做到了。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 展示 ============ -->
+<section id="showcase" class="band">
+  <div class="wrap">
+    <h2>看看实际效果</h2>
+    <p class="section-lede">以下全部来自真实运行的应用。同一份聊天记录，装上不同插件就是不同的产品。</p>
+
+    <div class="shots">
+      <figure class="shot">
+        <img src="assets/style-aurora.png" alt="极光玻璃风格" loading="lazy" />
+        <figcaption><b>极光玻璃</b>毛玻璃面板、背景光斑、圆角气泡</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/style-wechat.png" alt="微信风格" loading="lazy" />
+        <figcaption><b>微信风格</b>自己的消息靠右绿底，别人靠左白底</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/style-zen.png" alt="禅意纸感风格" loading="lazy" />
+        <figcaption><b>禅意纸感</b>侧栏收窄成书架，消息区居中限宽</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/style-terminal.png" alt="终端风格" loading="lazy" />
+        <figcaption><b>终端风格</b>会话列表移到顶部变横向 tab 条</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/poll-tally.png" alt="群投票" loading="lazy" />
+        <figcaption><b>群投票</b>协议承载 + 重放统计，实时票数</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/sentinel-hits.png" alt="关键词哨兵" loading="lazy" />
+        <figcaption><b>关键词哨兵</b>命中记日志、弹通知、自动回复</figcaption>
+      </figure>
+    </div>
+
+    <div class="mobile-row">
+      <figure class="shot narrow">
+        <img src="assets/mobile-chat.png" alt="移动端聊天" loading="lazy" />
+        <figcaption><b>移动端</b>同一份前端 + CSS 媒体查询，零独立分支</figcaption>
+      </figure>
+      <div class="mobile-note">
+        <h3>为什么移动端不用另写一套</h3>
+        <p>移动端本质是同一份页面在不同尺寸的屏幕上。窄屏（≤760px）一次只显示一栏，打开会话自动切到聊天，头部有返回按钮。输入框 16px 防 iOS 聚焦缩放，底部留刘海安全区。</p>
+        <p>配 PWA manifest 与图标，可装到主屏当独立应用。桌面端是 Tauri 壳，装的也是同一份页面。</p>
+        <a class="ghost" href="app/">在手机上打开试试 →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 开始 ============ -->
+<section id="start" class="band alt">
+  <div class="wrap">
+    <h2>开始使用</h2>
+    <div class="start-grid">
+      <article class="start-card highlight">
+        <h3>在线试用</h3>
+        <p>官方服务器，打开即用。可以注册自己的账号，也可以先随便看看。</p>
+        <a class="primary big full" href="app/">打开 Web 版</a>
+        <p class="hint">注册只需用户名 + 密码；同一邮箱可建多个账号。</p>
+      </article>
+      <article class="start-card">
+        <h3>下载客户端</h3>
+        <p>原生通知、托盘常驻、真实角标、开机自启，以及本地文件目录。</p>
+        <a class="ghost full" href="https://github.com/JJJJoker/chatcraft/releases" target="_blank" rel="noreferrer">GitHub Releases</a>
+        <p class="hint">应用内「设置 → 常规」可检查更新。</p>
+      </article>
+      <article class="start-card">
+        <h3>自己部署</h3>
+        <p>后端用 Chatto 官方 server，前端一份静态文件。文档里有完整配置要点。</p>
+        <a class="ghost full" href="https://github.com/JJJJoker/chatcraft#快速开始" target="_blank" rel="noreferrer">部署文档</a>
+        <p class="hint">运行时只依赖两个 npm 包。</p>
+      </article>
+      <article class="start-card">
+        <h3>写个插件</h3>
+        <p>最小例子只有几行。四套官方风格插件的源码可以直接照着改。</p>
+        <a class="ghost full" href="https://github.com/JJJJoker/chatcraft/blob/main/PLUGIN-DEV.md" target="_blank" rel="noreferrer">插件开发文档</a>
+        <p class="hint">应用内「设置 → 高级」有同一份文档。</p>
+      </article>
+    </div>
+
+    <div class="snippet">
+      <h3>一个能跑的插件，就这么点</h3>
+      <pre class="code"><code>// manifest
+{ "id": "com.example.hello", "name": "你好", "version": "1.0.0",
+  "permissions": ["ui.modules"] }
+
+// worker —— 装进去就多一个 tab
+chatcraft.modules.register({
+  id: 'com.example.hello.tab',
+  slot: 'sidebar.tab',
+  title: '你好'
+});</code></pre>
+      <p class="hint">想覆盖内置输入框？加上 <code>replaces: ['core.composer']</code> 就行。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 限制 ============ -->
+<section class="band limits">
+  <div class="wrap">
+    <h2>已知限制</h2>
+    <p class="section-lede">写清楚比写得好看重要。</p>
+    <ul class="limit-list">
+      <li><b>没有端到端加密</b>服务端落盘加密不等于 E2EE，服务器能看到明文。</li>
+      <li><b>群名片只影响自己显示</b>要让成员互相看到名片，需要服务端支持 per-room display name。</li>
+      <li><b>匿名投票只影响展示</b>原始消息仍带作者 id，能读历史的人理论上可还原。</li>
+      <li><b>移动端原生壳未建</b>目前走 PWA；命令层对 iOS/Android 同样可用，出包需要签名证书。</li>
+      <li><b>线程与消息编辑 UI 未接</b>SDK 已支持，界面还没做。</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <a class="brand" href="#top">
+        <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#bg2)"/>
+          <path d="M9 12h14M9 17h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="22" cy="19.5" r="2.6" fill="#fff"/>
+          <defs><linearGradient id="bg2" x1="0" y1="0" x2="32" y2="32">
+            <stop stop-color="#5b8cff"/><stop offset="1" stop-color="#a855f7"/>
+          </linearGradient></defs>
+        </svg>
+        <span>ChatCraft</span>
+      </a>
+      <p class="hint">开源 · MIT 许可 · 一切皆插件 · AI-native</p>
+    </div>
+    <nav class="footer-links">
+      <div>
+        <h4>项目</h4>
+        <a href="https://github.com/JJJJoker/chatcraft" target="_blank" rel="noreferrer">源码仓库</a>
+        <a href="https://github.com/JJJJoker/chatcraft/releases" target="_blank" rel="noreferrer">下载</a>
+        <a href="https://github.com/JJJJoker/chatcraft/issues" target="_blank" rel="noreferrer">问题反馈</a>
+      </div>
+      <div>
+        <h4>文档</h4>
+        <a href="https://github.com/JJJJoker/chatcraft/blob/main/DESIGN.md" target="_blank" rel="noreferrer">设计文档</a>
+        <a href="https://github.com/JJJJoker/chatcraft/blob/main/PLUGIN-DEV.md" target="_blank" rel="noreferrer">插件开发</a>
+        <a href="https://github.com/JJJJoker/chatcraft/blob/main/CLIENT.md" target="_blank" rel="noreferrer">客户端能力</a>
+      </div>
+      <div>
+        <h4>试用</h4>
+        <a href="app/">Web 版</a>
+        <a href="../market/index.json">插件市场</a>
+        <a href="https://github.com/JJJJoker/chatcraft#快速开始" target="_blank" rel="noreferrer">自己部署</a>
+      </div>
+    </nav>
+  </div>
+  <div class="wrap copyright">
+    <span>© 2026 ChatCraft</span>
+    <span>后端基于 <a href="https://chatto.chat" target="_blank" rel="noreferrer">Chatto</a></span>
+  </div>
+</footer>
+
+<script>
+// 滚动进入时淡入；尊重系统的减少动效偏好。
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduce && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    }
+  }, { threshold: 0.12 });
+  for (const el of document.querySelectorAll('.card, .feature, .principle, .shot, .start-card, figure.arch, figure.lifecycle')) {
+    el.classList.add('reveal');
+    io.observe(el);
+  }
+}
+// 导航高亮当前区块
+const sections = [...document.querySelectorAll('section[id]')];
+const navLinks = [...document.querySelectorAll('.links a')];
+if ('IntersectionObserver' in window) {
+  const spy = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      for (const link of navLinks) {
+        link.classList.toggle('on', link.getAttribute('href') === '#' + entry.target.id);
+      }
+    }
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  for (const section of sections) spy.observe(section);
+}
+</script>
+</body>
+</html>

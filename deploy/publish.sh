@@ -32,9 +32,9 @@ for arg in "$@"; do
   esac
 done
 
-echo "==> 构建前端（base=/chatcraft/）"
+echo "==> 构建前端（base=/chatcraft/app/）"
 cd "$ROOT/app"
-npx vite build --base=/chatcraft/
+npx vite build --base=/chatcraft/app/
 
 if [ "$RESTART" = 1 ]; then
   echo "==> 重启本机网关"
@@ -49,7 +49,7 @@ if [ "$WITH_NGINX" = 1 ]; then
 fi
 
 echo "==> 校验线上"
-for path in chatcraft/ market/index.json chatcraft/sw.js chatcraft/manifest.webmanifest; do
+for path in chatcraft/ chatcraft/style.css chatcraft/app/ market/index.json chatcraft/app/sw.js chatcraft/app/manifest.webmanifest; do
   code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' "https://yuntan.tth-test.top/$path")
   printf '    %-32s %s\n' "$path" "$code"
   [ "$code" = 200 ] || { echo "线上校验失败：$path" >&2; exit 1; }

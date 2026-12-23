@@ -49,6 +49,20 @@ git config core.sshCommand 'ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes'
 
 脚本结尾会校验四个线上路径（页面、市场索引、Service Worker、manifest），任一非 200 就报错退出。
 
+## 路径布局
+
+| 路径 | 内容 | 由谁提供 |
+|---|---|---|
+| `/chatcraft/` | **官方网站**（介绍、架构动图、试用入口） | `site/` 静态文件 |
+| `/chatcraft/app/` | **Web 应用** | `app/dist`（SPA 回退） |
+| `/market/` | 官方插件市场索引与包 | `market/server.mjs` |
+| `/chatcraft-api/register` | 注册入口 | `deploy/register.mjs` |
+| `/api/` `/auth/` `/assets/` 等 | Chatto API 与资源 | 转发到本机 Chatto |
+
+应用曾直接挂在 `/chatcraft/` 下。迁移后旧资源路径（`sw.js`、`manifest.webmanifest`、`icons/`、`assets/index-*`）会 301 到 `/chatcraft/app/…`，已安装的 PWA 与旧链接不会失效。
+
+构建应用时 base 必须是 `/chatcraft/app/`（`publish.sh` 已处理）。
+
 ## 注册入口
 
 `POST /chatcraft-api/register`（`deploy/register.mjs`）：用本机 operator API 建号，绕开 Chatto 的邮箱唯一约束，**同一邮箱可注册多个账号**。参数 `{ login, password, displayName?, email? }`，成功后客户端走正常密码登录。

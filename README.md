@@ -4,7 +4,7 @@
 
 > ChatCraft 之于微信，就像可编程编辑器之于记事本：聊天只是它的默认形态，界面与行为都可以被替换。
 
-**在线体验**：<https://yuntan.tth-test.top/chatcraft/>
+**官网**：<https://yuntan.tth-test.top/chatcraft/>　·　**在线试用**：<https://yuntan.tth-test.top/chatcraft/app/>
 
 [功能](#功能) · [插件效果展示](#插件效果展示) · [快速开始](#快速开始) · [插件开发](#插件开发) · [文档](#文档)
 
@@ -19,6 +19,24 @@
 同时它是 **AI-native**：每个界面部件注册语义描述，AI 看到的语义树和 MCP 工具出自同一份声明。插件新增的按钮自动进入 AI 可控范围，不需要为每个插件单独写适配。
 
 下面这些截图全部来自真实运行的应用，不是设计稿。
+
+---
+
+## 官方网站
+
+<https://yuntan.tth-test.top/chatcraft/> —— 项目介绍、设计理念、架构动图与试用入口。纯静态页，内联 SVG 动画，零构建步骤。
+
+![官网首页](docs/screenshots/site-hero.png)
+
+Hero 区的动图演示了核心机制：**同一条消息在三种客户端呈现三种形态**——装了插件的看到可点选卡片，没装的看到文本，终端风格插件渲染成命令行样式。
+
+架构区有两张动图：分层数据流与插件生命周期。
+
+| 分层架构 | 插件的一生 |
+|---|---|
+| ![分层架构](docs/screenshots/site-architecture.png) | ![插件生命周期](docs/screenshots/site-lifecycle.png) |
+
+所有动效尊重系统的「减少动效」偏好。源码在 [site/](site/)。
 
 ---
 
@@ -197,6 +215,8 @@ npm run dev            # http://127.0.0.1:5173
 
 登录页填服务器地址即可。公网体验地址已内置为默认值。
 
+线上路径：`/chatcraft/` 是官网，`/chatcraft/app/` 是应用。
+
 ### 跑一套自己的服务端
 
 后端用 [Chatto](https://chatto.chat) 官方 server，不自研。
@@ -300,7 +320,8 @@ app/                  前端（Vite + Svelte 5 + TypeScript）
   src/ui/settings/    设置页：资料 / 常规 / 客户端 / 市场 / 插件 / 高级
   src-tauri/          桌面壳（原生通知、托盘、本地目录）
   public/             PWA manifest、图标、Service Worker
-market/               官方插件市场（只读服务 + 6 个示例插件）
+site/                 官方网站（静态页 + SVG 动图，挂在 /chatcraft/）
+market/               官方插件市场（只读服务 + 7 个示例插件）
 deploy/               网关、nginx 片段、部署脚本
 docs/screenshots/     本文档用到的截图
 ```

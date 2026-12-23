@@ -22,10 +22,13 @@ import { handleRegister } from './register.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(HERE, '..', 'app', 'dist');
+const SITE = path.join(HERE, '..', 'site');
 const PORT = Number(process.argv[2] ?? process.env.PORT ?? 13700);
 const CHATTO_HOST = process.env.CHATTO_HOST ?? '127.0.0.1';
 const CHATTO_PORT = Number(process.env.CHATTO_PORT ?? 4000);
 const PREFIX = '/chatcraft';
+/** 应用挂在子路径；/chatcraft/ 本身是官网。 */
+const APP_PREFIX = `${PREFIX}/app`;
 
 /** 需要转给 Chatto 的根路径前缀（客户端硬编码的绝对路径）。 */
 const API_PREFIXES = ['/api/', '/auth/', '/oauth/', '/.well-known/', '/assets/'];
@@ -49,24 +52,31 @@ function isApi(pathname) {
   return API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
-/** 静态文件：/chatcraft 下的路径映射到 dist，找不到就回退 SPA 入口。 */
-function serveStatic(req, res, pathname) {
-  let relative = pathname.slice(PREFIX.length) || '/';
-  if (relative === '/') relative = '/index.html';
+/**
+ * 静态文件服务。
+ * @param root 目录根
+ * @param relative 去掉挂载前缀后的路径
+ * @param spaFallback 找不到时是否回退到 index.html（应用需要，官网不需要）
+ */
+function serveFile(res, root, relative, spaFallback) {
+  if (relative === '/' || relative === '') relative = '/index.html';
   const decoded = decodeURIComponent(relative.split('?')[0]);
-  let file = path.join(DIST, decoded);
-  if (!file.startsWith(DIST)) {
+  let file = path.join(root, decoded);
+  if (!file.startsWith(root)) {
     res.writeHead(403).end('forbidden');
     return;
   }
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-    // SPA 回退：前端自己处理路由。
-    file = path.join(DIST, 'index.html');
+    if (!spaFallback) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('not found');
+      return;
+    }
+    file = path.join(root, 'index.html');
   }
   const ext = path.extname(file);
   const headers = { 'Content-Type': TYPES[ext] ?? 'application/octet-stream' };
-  // 带 hash 的资源可以长缓存，入口不缓存。
-  headers['Cache-Control'] = /\/assets\//.test(decoded)
+  // 带 hash 的构建资源可长缓存；官网图片与入口不缓存太久。
+  headers['Cache-Control'] = /\/assets\/index-/.test(decoded)
     ? 'public, max-age=31536000, immutable'
     : 'no-cache';
   res.writeHead(200, headers);
@@ -88,8 +98,17 @@ const server = http.createServer(async (req, res) => {
   // 官方插件市场（只读）
   if (handleMarket(req, res, pathname)) return;
 
-  if (pathname === '/' || pathname === PREFIX) {
+  if (pathname === '/') {
     res.writeHead(302, { Location: `${PREFIX}/` }).end();
+    return;
+  }
+  if (pathname === PREFIX) {
+    res.writeHead(301, { Location: `${PREFIX}/` }).end();
+    return;
+  }
+  // 应用入口不带斜杠时补上，否则相对资源会算错
+  if (pathname === APP_PREFIX) {
+    res.writeHead(301, { Location: `${APP_PREFIX}/` }).end();
     return;
   }
 
@@ -116,8 +135,23 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // 应用：/chatcraft/app/* → app/dist（SPA 回退）
+  if (pathname.startsWith(`${APP_PREFIX}/`)) {
+    serveFile(res, DIST, pathname.slice(APP_PREFIX.length), true);
+    return;
+  }
+
+  // 官网：/chatcraft/* → site/（不回退，缺文件就 404）
   if (pathname.startsWith(`${PREFIX}/`)) {
-    serveStatic(req, res, pathname);
+    const relative = pathname.slice(PREFIX.length);
+    // 应用迁到 /chatcraft/app/ 之前，这些资源直接挂在 /chatcraft/ 下。
+    // 旧链接与已安装的 PWA 可能还在请求它们，重定向到新位置。
+    const LEGACY = ['/assets/index-', '/sw.js', '/manifest.webmanifest', '/icons/'];
+    if (LEGACY.some((prefix) => relative.startsWith(prefix))) {
+      res.writeHead(301, { Location: `${APP_PREFIX}${relative}` }).end();
+      return;
+    }
+    serveFile(res, SITE, relative, false);
     return;
   }
 
