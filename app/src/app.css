@@ -1261,3 +1261,15 @@ small {
   color: var(--cc-accent);
   border-color: var(--cc-accent);
 }
+
+/* 槽位包裹层：默认透明传递，让内部模块仍是 sidebar 的弹性项。 */
+.sidebar-tabs-slot {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar-footer {
+  flex: none;
+}

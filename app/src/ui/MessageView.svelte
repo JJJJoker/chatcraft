@@ -3,6 +3,7 @@
   import { isMessagePostedEvent } from '@chatto/client/timeline/timelineEvents';
   import { parseBody } from '../kernel/cep';
   import { displayNameFor } from '../kernel/display-name';
+  import { currentServer } from '../session.svelte';
   import { ccNode } from './automation';
   import AttachmentView from './AttachmentView.svelte';
   import Avatar from './Avatar.svelte';
@@ -33,6 +34,8 @@
   const message = $derived(isMessagePostedEvent(event.event) ? event.event : null);
   const parts = $derived(parseBody(message?.body));
   const hidden = $derived(!message && HIDDEN_EVENTS.has(event.event.kind));
+  /** 自己发的消息：表现层可据此左右分栏（微信风格插件用到）。 */
+  const mine = $derived(Boolean(message && event.actorId && event.actorId === currentServer()?.viewerId));
   /** 群名片优先，其次好友备注，最后账号昵称。 */
   const author = $derived(
     displayNameFor(event.actorId ?? '', event.actor?.displayName ?? event.actor?.login ?? '未知用户')
@@ -44,7 +47,7 @@
   <!-- 常驻群聊：进出提醒不渲染 -->
 {:else if message}
   <article
-    class="message"
+    class={{ message: true, mine }}
     {@attach ccNode({
       id: `message.item:${event.id}`,
       role: 'article',
@@ -52,7 +55,7 @@
       actions: [],
       mutating: false,
       scope: `room:${message.roomId}`,
-      state: { author, createdAt: event.createdAt, parts: parts.length }
+      state: { author, createdAt: event.createdAt, parts: parts.length, mine }
     })}
   >
     <div class="message-row">

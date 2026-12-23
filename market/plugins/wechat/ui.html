@@ -1,0 +1,111 @@
+<div class="wx">
+  <h3>微信风格</h3>
+  <p class="muted">浅色底、绿色强调、方形头像、消息左右分栏气泡。</p>
+
+  <div class="themes" id="themes"></div>
+
+  <div class="switches">
+    <label><input type="checkbox" id="bubbles" /> 左右分栏气泡</label>
+    <label><input type="checkbox" id="compact" /> 紧凑间距</label>
+    <label><input type="checkbox" id="hideActions" /> 收窄顶部按钮区</label>
+  </div>
+
+  <div class="row">
+    <button id="apply" class="primary">应用</button>
+    <button id="reset">恢复默认</button>
+  </div>
+
+  <p class="muted" id="status"></p>
+  <p class="muted tiny">自己发的消息靠右绿底，别人靠左白底——和微信一致。</p>
+</div>
+
+<style>
+  .wx { padding: 14px; display: grid; gap: 12px; }
+  .wx h3 { margin: 0; font-size: 15px; }
+  .themes { display: grid; gap: 6px; }
+  .th {
+    display: flex; align-items: center; gap: 9px;
+    padding: 8px 10px; text-align: left; width: 100%;
+    border-radius: 6px; cursor: pointer;
+  }
+  .th.on { border-color: #07c160; box-shadow: 0 0 0 1px #07c160 inset; }
+  .chip { width: 34px; height: 22px; border-radius: 4px; flex: none; border: 1px solid rgba(128,128,128,.35); }
+  .th-name { font-size: 13px; }
+  .switches { display: grid; gap: 7px; }
+  .switches label { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
+  .switches input { width: auto; margin: 0; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; }
+  .primary { border-color: #07c160; color: #07c160; font-weight: 600; }
+  .tiny { font-size: 11px; opacity: .8; }
+  #status { min-height: 16px; }
+</style>
+
+<script>
+  const KEY = 'settings';
+  const APPLY_EVENT = 'top.chatcraft.wechat.apply';
+  const THEMES = [
+    { id: 'light', name: '经典浅色', bg: '#f5f5f5', mine: '#95ec69' },
+    { id: 'dark', name: '深色', bg: '#111111', mine: '#2b5c33' }
+  ];
+  const DEFAULTS = { theme: 'light', bubbles: true, compact: false, hideActions: true };
+  const TOGGLES = ['bubbles', 'compact', 'hideActions'];
+
+  let settings = { ...DEFAULTS };
+  const $ = (id) => document.getElementById(id);
+
+  function renderThemes() {
+    const box = $('themes');
+    box.textContent = '';
+    for (const theme of THEMES) {
+      const button = document.createElement('button');
+      button.className = 'th' + (settings.theme === theme.id ? ' on' : '');
+      button.dataset.theme = theme.id;
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.style.background = `linear-gradient(100deg, ${theme.bg} 55%, ${theme.mine} 55%)`;
+      const name = document.createElement('span');
+      name.className = 'th-name';
+      name.textContent = theme.name;
+      button.append(chip, name);
+      button.addEventListener('click', () => {
+        settings.theme = theme.id;
+        renderThemes();
+      });
+      box.append(button);
+    }
+  }
+
+  function writeToggles() {
+    for (const key of TOGGLES) $(key).checked = Boolean(settings[key]);
+  }
+
+  async function apply() {
+    for (const key of TOGGLES) settings[key] = $(key).checked;
+    await chatcraft.storage.set(KEY, settings);
+    await chatcraft.events.emit(APPLY_EVENT, { settings });
+    $('status').textContent = '已应用';
+  }
+
+  async function reset() {
+    settings = { ...DEFAULTS };
+    renderThemes();
+    writeToggles();
+    await apply();
+    $('status').textContent = '已恢复默认';
+  }
+
+  $('apply').addEventListener('click', () => apply().catch((e) => ($('status').textContent = String(e.message ?? e))));
+  $('reset').addEventListener('click', () => reset().catch((e) => ($('status').textContent = String(e.message ?? e))));
+
+  (async () => {
+    try {
+      settings = await chatcraft.storage.get(KEY, DEFAULTS);
+      renderThemes();
+      writeToggles();
+      $('status').textContent = '当前配置已生效';
+    } catch (error) {
+      $('status').textContent = String(error.message ?? error);
+    }
+  })();
+</script>

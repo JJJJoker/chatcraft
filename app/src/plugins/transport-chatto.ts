@@ -120,7 +120,9 @@ export const transportChatto: Plugin = {
             eventId: event.id,
             authorId: event.actorId ?? null,
             body: posted.bodyPlaintext,
-            isDirect: posted.roomKind === RoomKind.DM
+            isDirect: posted.roomKind === RoomKind.DM,
+            // 插件据此跳过自己的消息，避免自动回复自触发。
+            isMine: Boolean(event.actorId && event.actorId === server.viewerId)
           });
         });
         current = server;

@@ -470,6 +470,17 @@ export class PluginHost {
       this.#audit(pluginId, method, null, true);
       return true;
     }
+    // 自己命名空间内的事件（「插件 id.」开头）不占额外能力：
+    // 这是 ui ↔ worker 的内部通信，不涉及用户数据。跨插件/内核事件仍走能力校验。
+    if (method === 'events.emit' || method === 'events.on') {
+      const type = isRecord(params) ? String(params.type ?? '') : '';
+      if (type.startsWith(`${pluginId}.`)) {
+        const args = isRecord(params) ? params : {};
+        const result = await this.#dispatch(pluginId, plugin, running, method, args);
+        this.#audit(pluginId, method, null, true);
+        return result;
+      }
+    }
     const capability = RPC_CAPABILITIES[method];
     if (!capability) {
       this.#audit(pluginId, method, null, false);
@@ -479,6 +490,17 @@ export class PluginHost {
       throw new Error(`未授权：${capability}`);
     }
     const args = isRecord(params) ? params : {};
+    return this.#dispatch(pluginId, plugin, running, method, args);
+  }
+
+  /** 实际执行 RPC。授权已在 #handle 完成。 */
+  async #dispatch(
+    pluginId: string,
+    plugin: InstalledPlugin,
+    running: Running,
+    method: string,
+    args: Record<string, unknown>
+  ): Promise<unknown> {
     const kernel = this.#kernel;
 
     switch (method) {
@@ -609,9 +631,11 @@ export class PluginHost {
 
       case 'events.on': {
         const type = String(args.type ?? '');
-        const needed = capabilityForEvent(type);
-        if (!needed) throw new Error(`事件 ${type} 不对插件开放`);
-        if (!this.#require(plugin, method, needed)) throw new Error(`未授权：${needed}`);
+        // 插件自己命名空间内的事件（「插件 id.」开头）自由订阅，用于 ui ↔ worker 通信。
+        // 跨插件/内核事件的授权已在 #handle 校验；这里只补「是否对插件开放」的判断。
+        if (!type.startsWith(`${pluginId}.`) && !capabilityForEvent(type)) {
+          throw new Error(`事件 ${type} 不对插件开放`);
+        }
         if (running.subscriptions.has(type)) return true;
         running.subscriptions.set(
           type,
@@ -624,6 +648,23 @@ export class PluginHost {
             });
           })
         );
+        return true;
+      }
+
+      case 'events.emit': {
+        const type = String(args.type ?? '');
+        // 只允许发自己命名空间内的事件，不能冒充内核或其他插件。
+        if (!type.startsWith(`${pluginId}.`)) {
+          throw new Error(`只能发以「${pluginId}.」开头的事件`);
+        }
+        const payload = isRecord(args.payload) ? args.payload : {};
+        kernel.events.emit(type, { ...payload, pluginId });
+        // 同一插件的 worker 与 ui 都要收到（#push 会广播到两侧）。
+        this.#push(pluginId, {
+          __chatcraftEvent: true,
+          type,
+          payload: { at: Date.now(), ...payload, pluginId }
+        });
         return true;
       }
 

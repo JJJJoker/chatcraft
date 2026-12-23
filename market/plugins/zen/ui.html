@@ -1,0 +1,113 @@
+<div class="zen">
+  <h3>禅意纸感</h3>
+  <p class="muted">窄书架侧栏、居中限宽的阅读区、衬线正文。适合长文讨论。</p>
+
+  <div class="themes" id="themes"></div>
+
+  <div class="switches">
+    <label><input type="checkbox" id="serif" /> 衬线正文</label>
+    <label><input type="checkbox" id="narrow" /> 阅读区居中限宽</label>
+    <label><input type="checkbox" id="quietMeta" /> 弱化头像与元信息</label>
+    <label><input type="checkbox" id="rules" /> 消息间细分隔线</label>
+  </div>
+
+  <div class="row">
+    <button id="apply" class="primary">应用</button>
+    <button id="reset">恢复默认</button>
+  </div>
+
+  <p class="muted" id="status"></p>
+  <p class="muted tiny">侧栏固定收窄到 224px，把宽度让给正文。</p>
+</div>
+
+<style>
+  .zen { padding: 16px; display: grid; gap: 13px; }
+  .zen h3 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .04em; }
+  .themes { display: grid; gap: 5px; }
+  .th {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; text-align: left; width: 100%;
+    border-radius: 2px; cursor: pointer;
+  }
+  .th.on { border-color: var(--cc-accent, #9a6b4f); }
+  .chip { width: 30px; height: 20px; border-radius: 2px; flex: none; border: 1px solid rgba(128,128,128,.3); }
+  .th-name { font-size: 13px; letter-spacing: .04em; }
+  .switches { display: grid; gap: 8px; }
+  .switches label { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
+  .switches input { width: auto; margin: 0; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; border-radius: 2px; }
+  .primary { border-color: var(--cc-accent, #9a6b4f); color: var(--cc-accent, #9a6b4f); }
+  .tiny { font-size: 11px; opacity: .75; }
+  #status { min-height: 16px; }
+</style>
+
+<script>
+  const KEY = 'settings';
+  const APPLY_EVENT = 'top.chatcraft.zen.apply';
+  const THEMES = [
+    { id: 'paper', name: '宣纸', bg: '#f4f1ea', accent: '#9a6b4f' },
+    { id: 'ink', name: '墨黑', bg: '#16150f', accent: '#c9a227' },
+    { id: 'sage', name: '苔绿', bg: '#eef2ec', accent: '#4f7a5b' }
+  ];
+  const DEFAULTS = { theme: 'paper', serif: true, narrow: true, quietMeta: true, rules: true };
+  const TOGGLES = ['serif', 'narrow', 'quietMeta', 'rules'];
+
+  let settings = { ...DEFAULTS };
+  const $ = (id) => document.getElementById(id);
+
+  function renderThemes() {
+    const box = $('themes');
+    box.textContent = '';
+    for (const theme of THEMES) {
+      const button = document.createElement('button');
+      button.className = 'th' + (settings.theme === theme.id ? ' on' : '');
+      button.dataset.theme = theme.id;
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.style.background = `linear-gradient(100deg, ${theme.bg} 62%, ${theme.accent} 62%)`;
+      const name = document.createElement('span');
+      name.className = 'th-name';
+      name.textContent = theme.name;
+      button.append(chip, name);
+      button.addEventListener('click', () => {
+        settings.theme = theme.id;
+        renderThemes();
+      });
+      box.append(button);
+    }
+  }
+
+  function writeToggles() {
+    for (const key of TOGGLES) $(key).checked = Boolean(settings[key]);
+  }
+
+  async function apply() {
+    for (const key of TOGGLES) settings[key] = $(key).checked;
+    await chatcraft.storage.set(KEY, settings);
+    await chatcraft.events.emit(APPLY_EVENT, { settings });
+    $('status').textContent = '已应用';
+  }
+
+  async function reset() {
+    settings = { ...DEFAULTS };
+    renderThemes();
+    writeToggles();
+    await apply();
+    $('status').textContent = '已恢复默认';
+  }
+
+  $('apply').addEventListener('click', () => apply().catch((e) => ($('status').textContent = String(e.message ?? e))));
+  $('reset').addEventListener('click', () => reset().catch((e) => ($('status').textContent = String(e.message ?? e))));
+
+  (async () => {
+    try {
+      settings = await chatcraft.storage.get(KEY, DEFAULTS);
+      renderThemes();
+      writeToggles();
+      $('status').textContent = '当前配置已生效';
+    } catch (error) {
+      $('status').textContent = String(error.message ?? error);
+    }
+  })();
+</script>

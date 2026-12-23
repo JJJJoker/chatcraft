@@ -1,0 +1,379 @@
+<div class="sentinel">
+  <div class="head">
+    <h3>关键词哨兵</h3>
+    <label class="master"><input type="checkbox" id="master" /> 总开关</label>
+  </div>
+  <p class="muted">监听消息，命中关键词就记日志、弹通知，可选自动回复。逻辑跑在 Worker 里。</p>
+
+  <div class="tabs">
+    <button data-view="rules" class="on">规则</button>
+    <button data-view="hits">命中</button>
+    <button data-view="settings">设置</button>
+  </div>
+
+  <!-- 规则 -->
+  <section data-panel="rules">
+    <div class="rule-list" id="ruleList"></div>
+
+    <div class="editor">
+      <div class="editor-title" id="editorTitle">新增规则</div>
+      <label>名称 <input id="rName" placeholder="例如：有人叫我" /></label>
+      <label>关键词 / 正则 <input id="rPattern" placeholder="例如：上线|发布|deploy" /></label>
+      <div class="grid2">
+        <label>匹配方式
+          <select id="rMode">
+            <option value="contains">包含</option>
+            <option value="word">整词</option>
+            <option value="regex">正则</option>
+          </select>
+        </label>
+        <label>限定会话
+          <select id="rRoom"><option value="">全部会话</option></select>
+        </label>
+      </div>
+      <label>自动回复（留空不回复） <input id="rReply" placeholder="例如：收到，我看一下" /></label>
+      <div class="checks">
+        <label><input type="checkbox" id="rCase" /> 区分大小写</label>
+        <label><input type="checkbox" id="rSkipMine" checked /> 忽略自己的消息</label>
+        <label><input type="checkbox" id="rNotify" checked /> 命中时通知</label>
+      </div>
+      <div class="row">
+        <button id="saveRule" class="primary">保存规则</button>
+        <button id="newRule">清空表单</button>
+      </div>
+      <p class="muted" id="ruleStatus"></p>
+    </div>
+  </section>
+
+  <!-- 命中 -->
+  <section data-panel="hits" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="row">
+      <button id="refreshHits">刷新</button>
+      <button id="clearHits" class="danger">清空记录</button>
+    </div>
+    <div class="hit-list" id="hitList"></div>
+  </section>
+
+  <!-- 设置 -->
+  <section data-panel="settings" hidden>
+    <div class="checks col">
+      <label><input type="checkbox" id="cfgNotify" /> 命中时弹桌面通知</label>
+      <label><input type="checkbox" id="cfgKeep" /> 保留命中记录（最多 200 条）</label>
+    </div>
+    <button id="saveCfg" class="primary">保存设置</button>
+    <p class="muted" id="cfgStatus"></p>
+    <div class="note">
+      <b>它怎么工作</b>
+      <ul>
+        <li>订阅内核的 <code>message.received</code> 事件（需要「读取消息」授权）。</li>
+        <li>规则在 Worker 里编译成匹配函数，正则非法会被跳过而不是崩掉。</li>
+        <li>自动回复有 8 秒冷却，且默认跳过自己的消息，避免自己触发自己。</li>
+        <li>关掉插件即停止监听，规则与记录仍保留在本机。</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<style>
+  .sentinel { padding: 12px; display: grid; gap: 10px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sentinel h3 { margin: 0; font-size: 14px; }
+  .master { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+  .master input { width: auto; margin: 0; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { flex: 1; padding: 5px 8px; font-size: 12px; }
+  .tabs button.on { border-color: var(--cc-accent, #4c8dff); color: var(--cc-accent, #4c8dff); }
+  section { display: grid; gap: 9px; }
+  section[hidden] { display: none; }
+  label { display: grid; gap: 3px; font-size: 11px; color: var(--cc-muted, #8b93a1); }
+  input, select { width: 100%; padding: 5px 7px; font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 10px; }
+  .checks.col { flex-direction: column; gap: 8px; }
+  .checks label { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: inherit; }
+  .checks input { width: auto; margin: 0; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; }
+  .primary { border-color: var(--cc-accent, #4c8dff); color: var(--cc-accent, #4c8dff); }
+  .danger { border-color: var(--cc-error, #ff6b6b); color: var(--cc-error, #ff6b6b); }
+  .rule-list { display: grid; gap: 5px; max-height: 190px; overflow-y: auto; }
+  .rule {
+    display: grid; gap: 3px; padding: 7px 9px;
+    border: 1px solid var(--cc-border, #2b3038); border-radius: 6px;
+  }
+  .rule.off { opacity: .5; }
+  .rule-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .rule-name { font-size: 12.5px; font-weight: 600; }
+  .rule-pat { font-size: 11px; font-family: 'SF Mono', Menlo, monospace; color: var(--cc-muted, #8b93a1); word-break: break-all; }
+  .rule-acts { display: flex; gap: 4px; }
+  .rule-acts button { padding: 2px 7px; font-size: 10.5px; }
+  .tag { font-size: 10px; padding: 1px 5px; border: 1px solid var(--cc-border, #2b3038); border-radius: 999px; }
+  .editor { display: grid; gap: 7px; padding-top: 8px; border-top: 1px solid var(--cc-border, #2b3038); }
+  .editor-title { font-size: 12px; font-weight: 600; }
+  .stats { font-size: 11.5px; color: var(--cc-muted, #8b93a1); }
+  .hit-list { display: grid; gap: 5px; max-height: 300px; overflow-y: auto; }
+  .hit { padding: 6px 8px; border: 1px solid var(--cc-border, #2b3038); border-radius: 6px; display: grid; gap: 2px; }
+  .hit-meta { font-size: 10.5px; color: var(--cc-muted, #8b93a1); display: flex; gap: 6px; flex-wrap: wrap; }
+  .hit-body { font-size: 12px; word-break: break-word; }
+  .note { font-size: 11.5px; line-height: 1.6; color: var(--cc-muted, #8b93a1); }
+  .note ul { margin: 5px 0 0; padding-left: 16px; }
+  .note code { font-family: 'SF Mono', Menlo, monospace; font-size: 10.5px; }
+  .empty { font-size: 11.5px; color: var(--cc-muted, #8b93a1); padding: 6px 0; }
+</style>
+
+<script>
+  const RULES_KEY = 'rules';
+  const HITS_KEY = 'hits';
+  const STATS_KEY = 'stats';
+  const CONFIG_KEY = 'config';
+  const APPLY_EVENT = 'top.chatcraft.sentinel.apply';
+  const HIT_EVENT = 'top.chatcraft.sentinel.hit';
+
+  const $ = (id) => document.getElementById(id);
+  let rules = [];
+  let config = { master: true, notify: true, keepHits: true };
+  let editingId = null;
+  let rooms = [];
+
+  function show(view) {
+    for (const button of document.querySelectorAll('.tabs button')) {
+      button.classList.toggle('on', button.dataset.view === view);
+    }
+    for (const panel of document.querySelectorAll('section[data-panel]')) {
+      panel.hidden = panel.dataset.panel !== view;
+    }
+    if (view === 'hits') void renderHits();
+  }
+
+  async function reload() {
+    await chatcraft.events.emit(APPLY_EVENT, {});
+  }
+
+  function renderRules() {
+    const box = $('ruleList');
+    box.textContent = '';
+    if (rules.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '还没有规则。在下面填一条试试。';
+      box.append(empty);
+      return;
+    }
+    for (const rule of rules) {
+      const card = document.createElement('div');
+      card.className = 'rule' + (rule.enabled === false ? ' off' : '');
+
+      const top = document.createElement('div');
+      top.className = 'rule-top';
+      const name = document.createElement('span');
+      name.className = 'rule-name';
+      name.textContent = rule.name || rule.pattern;
+      const acts = document.createElement('div');
+      acts.className = 'rule-acts';
+
+      const toggle = document.createElement('button');
+      toggle.textContent = rule.enabled === false ? '启用' : '停用';
+      toggle.addEventListener('click', async () => {
+        rule.enabled = rule.enabled === false;
+        await chatcraft.storage.set(RULES_KEY, rules);
+        await reload();
+        renderRules();
+      });
+
+      const edit = document.createElement('button');
+      edit.textContent = '编辑';
+      edit.addEventListener('click', () => fillForm(rule));
+
+      const del = document.createElement('button');
+      del.textContent = '删除';
+      del.addEventListener('click', async () => {
+        rules = rules.filter((item) => item.id !== rule.id);
+        await chatcraft.storage.set(RULES_KEY, rules);
+        await reload();
+        renderRules();
+      });
+
+      acts.append(toggle, edit, del);
+      top.append(name, acts);
+
+      const pat = document.createElement('div');
+      pat.className = 'rule-pat';
+      const modeLabel = { contains: '包含', word: '整词', regex: '正则' }[rule.mode] ?? '包含';
+      pat.textContent = `[${modeLabel}] ${rule.pattern}`;
+
+      const tags = document.createElement('div');
+      tags.className = 'rule-acts';
+      if (rule.reply) {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = '自动回复';
+        tags.append(tag);
+      }
+      if (Array.isArray(rule.rooms) && rule.rooms.length > 0) {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        const room = rooms.find((item) => item.id === rule.rooms[0]);
+        tag.textContent = room ? room.name : '限定会话';
+        tags.append(tag);
+      }
+
+      card.append(top, pat);
+      if (tags.childElementCount > 0) card.append(tags);
+      box.append(card);
+    }
+  }
+
+  function fillForm(rule) {
+    editingId = rule ? rule.id : null;
+    $('editorTitle').textContent = rule ? '编辑规则' : '新增规则';
+    $('rName').value = rule?.name ?? '';
+    $('rPattern').value = rule?.pattern ?? '';
+    $('rMode').value = rule?.mode ?? 'contains';
+    $('rRoom').value = Array.isArray(rule?.rooms) && rule.rooms.length > 0 ? rule.rooms[0] : '';
+    $('rReply').value = rule?.reply ?? '';
+    $('rCase').checked = Boolean(rule?.caseSensitive);
+    $('rSkipMine').checked = rule?.skipMine !== false;
+    $('rNotify').checked = rule?.notify !== false;
+  }
+
+  async function saveRule() {
+    const pattern = $('rPattern').value.trim();
+    if (!pattern) {
+      $('ruleStatus').textContent = '关键词不能为空';
+      return;
+    }
+    if ($('rMode').value === 'regex') {
+      try {
+        new RegExp(pattern);
+      } catch (error) {
+        $('ruleStatus').textContent = '正则不合法：' + String(error.message ?? error);
+        return;
+      }
+    }
+    const roomId = $('rRoom').value;
+    const next = {
+      id: editingId ?? 'r' + Date.now().toString(36),
+      name: $('rName').value.trim() || pattern,
+      pattern,
+      mode: $('rMode').value,
+      caseSensitive: $('rCase').checked,
+      rooms: roomId ? [roomId] : [],
+      skipMine: $('rSkipMine').checked,
+      notify: $('rNotify').checked,
+      reply: $('rReply').value.trim(),
+      enabled: true
+    };
+    const index = rules.findIndex((item) => item.id === next.id);
+    if (index >= 0) rules[index] = next;
+    else rules.push(next);
+    await chatcraft.storage.set(RULES_KEY, rules);
+    await reload();
+    renderRules();
+    fillForm(null);
+    $('ruleStatus').textContent = '已保存并生效';
+  }
+
+  async function renderHits() {
+    const hits = await chatcraft.storage.get(HITS_KEY, []);
+    const stats = await chatcraft.storage.get(STATS_KEY, { total: 0, byRule: {} });
+    $('stats').textContent = `累计命中 ${stats.total ?? 0} 次` +
+      (stats.lastAt ? ` · 最近 ${new Date(stats.lastAt).toLocaleTimeString('zh-CN', { hour12: false })}` : '');
+
+    const box = $('hitList');
+    box.textContent = '';
+    if (hits.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '还没有命中。发一条含关键词的消息试试。';
+      box.append(empty);
+      return;
+    }
+    for (const hit of hits.slice(0, 60)) {
+      const card = document.createElement('div');
+      card.className = 'hit';
+      const meta = document.createElement('div');
+      meta.className = 'hit-meta';
+      const time = document.createElement('span');
+      time.textContent = new Date(hit.at).toLocaleTimeString('zh-CN', { hour12: false });
+      const rule = document.createElement('span');
+      rule.textContent = hit.ruleName;
+      const room = document.createElement('span');
+      room.textContent = rooms.find((item) => item.id === hit.roomId)?.name ?? '会话';
+      meta.append(time, rule, room);
+      if (hit.replied) {
+        const tag = document.createElement('span');
+        tag.textContent = '已自动回复';
+        meta.append(tag);
+      }
+      const body = document.createElement('div');
+      body.className = 'hit-body';
+      body.textContent = hit.body;
+      card.append(meta, body);
+      box.append(card);
+    }
+  }
+
+  function writeConfig() {
+    $('master').checked = config.master !== false;
+    $('cfgNotify').checked = config.notify !== false;
+    $('cfgKeep').checked = config.keepHits !== false;
+  }
+
+  async function saveConfig() {
+    config = {
+      master: $('master').checked,
+      notify: $('cfgNotify').checked,
+      keepHits: $('cfgKeep').checked
+    };
+    await chatcraft.storage.set(CONFIG_KEY, config);
+    await reload();
+    $('cfgStatus').textContent = '已保存';
+  }
+
+  for (const button of document.querySelectorAll('.tabs button')) {
+    button.addEventListener('click', () => show(button.dataset.view));
+  }
+  $('saveRule').addEventListener('click', () => saveRule().catch((e) => ($('ruleStatus').textContent = String(e.message ?? e))));
+  $('newRule').addEventListener('click', () => fillForm(null));
+  $('saveCfg').addEventListener('click', () => saveConfig().catch((e) => ($('cfgStatus').textContent = String(e.message ?? e))));
+  $('master').addEventListener('change', () => saveConfig().catch(() => {}));
+  $('refreshHits').addEventListener('click', () => renderHits());
+  $('clearHits').addEventListener('click', async () => {
+    await chatcraft.storage.set(HITS_KEY, []);
+    await chatcraft.storage.set(STATS_KEY, { total: 0, byRule: {} });
+    await renderHits();
+  });
+
+  // 命中时若正在看命中页，实时刷新。
+  chatcraft.events.on(HIT_EVENT, () => {
+    const hitsPanel = document.querySelector('section[data-panel="hits"]');
+    if (hitsPanel && !hitsPanel.hidden) void renderHits();
+  });
+
+  (async () => {
+    try {
+      rules = await chatcraft.storage.get(RULES_KEY, []);
+      config = await chatcraft.storage.get(CONFIG_KEY, config);
+      // 会话下拉：从内核读房间列表（需要 rooms.read）。
+      try {
+        const list = await chatcraft.call('rooms.list', []);
+        rooms = (list ?? []).map((room) => ({ id: room.id, name: room.name || '私聊' }));
+        const select = $('rRoom');
+        for (const room of rooms) {
+          const option = document.createElement('option');
+          option.value = room.id;
+          option.textContent = room.name;
+          select.append(option);
+        }
+      } catch {
+        /* 未授权 rooms.read 时只能选「全部会话」 */
+      }
+      renderRules();
+      writeConfig();
+      fillForm(null);
+    } catch (error) {
+      $('ruleStatus').textContent = String(error.message ?? error);
+    }
+  })();
+</script>

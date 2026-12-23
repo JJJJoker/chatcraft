@@ -6,6 +6,13 @@
 <header class="sidebar-header">
   <ModuleSlot name="sidebar.header" />
 </header>
-<ModuleSlot name="sidebar.actions" />
-<ModuleSlot name="sidebar.tabs" />
-<ModuleSlot name="sidebar.footer" />
+<!-- 每个槽位包一层带语义类名的容器，插件才能稳定定位并改造布局。 -->
+<div class="sidebar-actions">
+  <ModuleSlot name="sidebar.actions" />
+</div>
+<div class="sidebar-tabs-slot">
+  <ModuleSlot name="sidebar.tabs" />
+</div>
+<div class="sidebar-footer">
+  <ModuleSlot name="sidebar.footer" />
+</div>

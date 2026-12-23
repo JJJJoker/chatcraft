@@ -1,0 +1,113 @@
+<div class="term">
+  <h3>&gt; TERMINAL_</h3>
+  <p class="muted">等宽字体、扫描线、方角。会话列表可移到顶部变横向 tab 条。</p>
+
+  <div class="themes" id="themes"></div>
+
+  <div class="switches">
+    <label><input type="checkbox" id="mono" /> 等宽字体</label>
+    <label><input type="checkbox" id="scanlines" /> CRT 扫描线</label>
+    <label><input type="checkbox" id="topTabs" /> 会话列表移到顶部</label>
+    <label><input type="checkbox" id="prompt" /> 命令行提示符装饰</label>
+  </div>
+
+  <div class="row">
+    <button id="apply" class="primary">APPLY</button>
+    <button id="reset">RESET</button>
+  </div>
+
+  <p class="muted" id="status"></p>
+  <p class="muted tiny">「移到顶部」是真正的布局改造，不只是换色。</p>
+</div>
+
+<style>
+  .term { padding: 14px; display: grid; gap: 12px; font-family: 'SF Mono', Menlo, Consolas, monospace; }
+  .term h3 { margin: 0; font-size: 14px; letter-spacing: .08em; }
+  .themes { display: grid; gap: 5px; }
+  .th {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 9px; text-align: left; width: 100%;
+    border-radius: 0; cursor: pointer; font-family: inherit;
+  }
+  .th.on { border-color: var(--cc-accent, #39ff6a); }
+  .chip { width: 28px; height: 18px; flex: none; border: 1px solid rgba(128,128,128,.4); }
+  .th-name { font-size: 12px; letter-spacing: .06em; }
+  .switches { display: grid; gap: 7px; }
+  .switches label { display: flex; align-items: center; gap: 8px; font-size: 11.5px; cursor: pointer; }
+  .switches input { width: auto; margin: 0; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; border-radius: 0; letter-spacing: .1em; font-size: 11px; font-family: inherit; }
+  .primary { border-color: var(--cc-accent, #39ff6a); color: var(--cc-accent, #39ff6a); }
+  .tiny { font-size: 10.5px; opacity: .75; }
+  #status { min-height: 15px; font-size: 11px; }
+</style>
+
+<script>
+  const KEY = 'settings';
+  const APPLY_EVENT = 'top.chatcraft.terminal.apply';
+  const THEMES = [
+    { id: 'green', name: 'GREEN PHOSPHOR', bg: '#050a05', accent: '#39ff6a' },
+    { id: 'amber', name: 'AMBER', bg: '#0a0703', accent: '#ffb000' },
+    { id: 'ice', name: 'ICE BLUE', bg: '#03080c', accent: '#22d3ee' }
+  ];
+  const DEFAULTS = { theme: 'green', scanlines: true, mono: true, topTabs: true, prompt: true };
+  const TOGGLES = ['mono', 'scanlines', 'topTabs', 'prompt'];
+
+  let settings = { ...DEFAULTS };
+  const $ = (id) => document.getElementById(id);
+
+  function renderThemes() {
+    const box = $('themes');
+    box.textContent = '';
+    for (const theme of THEMES) {
+      const button = document.createElement('button');
+      button.className = 'th' + (settings.theme === theme.id ? ' on' : '');
+      button.dataset.theme = theme.id;
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.style.background = `linear-gradient(100deg, ${theme.bg} 58%, ${theme.accent} 58%)`;
+      const name = document.createElement('span');
+      name.className = 'th-name';
+      name.textContent = theme.name;
+      button.append(chip, name);
+      button.addEventListener('click', () => {
+        settings.theme = theme.id;
+        renderThemes();
+      });
+      box.append(button);
+    }
+  }
+
+  function writeToggles() {
+    for (const key of TOGGLES) $(key).checked = Boolean(settings[key]);
+  }
+
+  async function apply() {
+    for (const key of TOGGLES) settings[key] = $(key).checked;
+    await chatcraft.storage.set(KEY, settings);
+    await chatcraft.events.emit(APPLY_EVENT, { settings });
+    $('status').textContent = '> applied';
+  }
+
+  async function reset() {
+    settings = { ...DEFAULTS };
+    renderThemes();
+    writeToggles();
+    await apply();
+    $('status').textContent = '> reset to defaults';
+  }
+
+  $('apply').addEventListener('click', () => apply().catch((e) => ($('status').textContent = '! ' + String(e.message ?? e))));
+  $('reset').addEventListener('click', () => reset().catch((e) => ($('status').textContent = '! ' + String(e.message ?? e))));
+
+  (async () => {
+    try {
+      settings = await chatcraft.storage.get(KEY, DEFAULTS);
+      renderThemes();
+      writeToggles();
+      $('status').textContent = '> config loaded';
+    } catch (error) {
+      $('status').textContent = '! ' + String(error.message ?? error);
+    }
+  })();
+</script>

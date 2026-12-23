@@ -30,8 +30,11 @@ export type NotificationsService = {
   desktopState(): 'unsupported' | 'default' | 'granted' | 'denied';
   /** 请求桌面通知权限。 */
   requestDesktop(): Promise<boolean>;
-  /** 弹一条页面内桌面通知。 */
-  notify(title: string, body: string, roomId?: string): void;
+  /**
+   * 弹一条页面内桌面通知。
+   * 首参是 server（与其他服务调用一致，宿主会前置传入）；这里只用来判断是否登录。
+   */
+  notify(server: Server, title: string, body: string, roomId?: string): void;
   /** 注册 Web Push（需要 https 或 localhost + Service Worker）。 */
   enablePush(server: Server): Promise<void>;
   /** 取消 Web Push。 */
@@ -86,7 +89,7 @@ export const notifications: Plugin = {
         const result = await Notification.requestPermission();
         return result === 'granted';
       },
-      notify(title: string, body: string, roomId?: string) {
+      notify(_server: Server, title: string, body: string, roomId?: string) {
         if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
         // 页面在前台时不打扰。
         if (typeof document !== 'undefined' && document.visibilityState === 'visible') return;
@@ -153,7 +156,7 @@ export const notifications: Plugin = {
       const server = kernel.services.resolve<{ server: Server | null }>('transport').server;
       if (!server || payload.authorId === server.viewerId) return;
       const room = server.roomList.rooms.find((item) => item.id === payload.roomId);
-      service.notify(room?.name ?? '新消息', payload.body.slice(0, 120), payload.roomId);
+      service.notify(server, room?.name ?? '新消息', payload.body.slice(0, 120), payload.roomId);
     });
 
     return () => offMessage?.();

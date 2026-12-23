@@ -1,0 +1,1 @@
+{"id": "top.chatcraft.wechat", "name": "微信风格", "version": "1.0.0", "description": "浅色底、微信绿强调、方形头像、整行高亮的会话列表；自己发的消息靠右绿底气泡，别人靠左白底。浅色与深色两套，可切紧凑间距。", "author": "ChatCraft 官方", "homepage": "https://yuntan.tth-test.top/chatcraft/", "permissions": ["ui.modules", "ui.layout", "ui.theme", "storage"], "tags": ["界面", "风格", "微信", "官方示例"]}

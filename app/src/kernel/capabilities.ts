@@ -17,7 +17,8 @@ export type CapabilityId =
   | 'rooms.read'
   | 'rooms.manage'
   | 'contacts.read'
-  | 'storage';
+  | 'storage'
+  | 'notify';
 
 export type CapabilityInfo = {
   label: string;
@@ -80,6 +81,11 @@ export const CAPABILITIES: Record<CapabilityId, CapabilityInfo> = {
     label: '本地存储',
     description: '读写插件自己的本地存储空间',
     risk: 'low'
+  },
+  notify: {
+    label: '发送通知',
+    description: '弹桌面通知（页面不在前台时）；不能读通知内容',
+    risk: 'low'
   }
 };
 
@@ -107,7 +113,8 @@ const CALL_CAPABILITIES: Record<string, CapabilityId> = {
   'rooms.addMember': 'rooms.manage',
   'rooms.removeMember': 'rooms.manage',
   'rooms.startDM': 'messages.send',
-  'contacts.search': 'contacts.read'
+  'contacts.search': 'contacts.read',
+  'notifications.notify': 'notify'
 };
 
 export function capabilityForCall(target: string): CapabilityId | null {

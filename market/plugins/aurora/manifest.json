@@ -1,0 +1,1 @@
+{"id": "top.chatcraft.aurora", "name": "极光玻璃", "version": "1.0.0", "description": "半透明毛玻璃面板、背景渐变光斑、圆角消息气泡。三套配色（紫罗兰/深海/暮色），光斑、模糊、气泡、圆角、侧栏宽度都可单独开关。装上即生效，关掉即还原。", "author": "ChatCraft 官方", "homepage": "https://yuntan.tth-test.top/chatcraft/", "permissions": ["ui.modules", "ui.layout", "ui.theme", "storage"], "tags": ["界面", "风格", "玻璃拟态", "官方示例"]}

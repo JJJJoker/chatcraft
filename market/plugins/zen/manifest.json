@@ -1,0 +1,1 @@
+{"id": "top.chatcraft.zen", "name": "禅意纸感", "version": "1.0.0", "description": "窄书架侧栏 + 居中限宽的阅读区，衬线正文、细分隔线、弱化头像。三套配色（宣纸/墨黑/苔绿）。布局与其他风格明显不同，适合长文讨论。", "author": "ChatCraft 官方", "homepage": "https://yuntan.tth-test.top/chatcraft/", "permissions": ["ui.modules", "ui.layout", "ui.theme", "storage"], "tags": ["界面", "风格", "阅读", "官方示例"]}

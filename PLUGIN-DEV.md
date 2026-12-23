@@ -67,6 +67,7 @@ manifest.permissions 里申请的能力，启用前由你逐项授权。没有�
 | rooms.manage | 建群、改群名、邀请与移除成员 | 高 |
 | contacts.read | 读取好友、搜索用户 | 中 |
 | storage | 读写插件自己的本地存储 | 低 |
+| notify | 弹桌面通知（只能发，不能读通知内容） | 低 |
 
 ## 可以挂在哪里
 
@@ -184,6 +185,20 @@ chatcraft.onInit((context) => {
 ```js
 const off = chatcraft.events.on('message.received', (event) => {
   console.log(event.roomId, event.body);
+});
+```
+
+worker 与 ui 之间没有直接通道。用 chatcraft.events.emit(type, payload) 发一个自己命名空间的事件（类型必须以「插件 id.」开头），宿主会广播到该插件的 worker 与所有界面 iframe。这类内部事件不占额外能力。
+
+```js
+// ui 侧：改完配置通知 worker
+await chatcraft.storage.set('settings', settings);
+await chatcraft.events.emit('com.example.hello.apply', { settings });
+
+// worker 侧：收到就重算
+chatcraft.events.on('com.example.hello.apply', async () => {
+  const settings = await chatcraft.storage.get('settings', {});
+  // ……应用
 });
 ```
 

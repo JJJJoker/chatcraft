@@ -103,6 +103,13 @@ self.chatcraft = {
       off.then = (resolve, reject) => ready.then(resolve, reject);
       off.catch = (reject) => ready.catch(reject);
       return off;
+    },
+    /**
+     * 发一个插件事件。类型必须以「插件 id.」开头，宿主会校验。
+     * 用途：ui 侧通知 worker 侧（两者没有直接通道），或插件间协作。
+     */
+    emit(type, payload) {
+      return __call('events.emit', { type, payload });
     }
   },
   call: (target, args) => __call('call', { target, args }),
@@ -212,6 +219,13 @@ window.chatcraft = {
       off.then = (resolve, reject) => ready.then(resolve, reject);
       off.catch = (reject) => ready.catch(reject);
       return off;
+    },
+    /**
+     * 发一个插件事件。类型必须以「插件 id.」开头，宿主会校验。
+     * 用途：ui 侧通知 worker 侧（两者没有直接通道），或插件间协作。
+     */
+    emit(type, payload) {
+      return __call('events.emit', { type, payload });
     }
   },
   call: (target, args) => __call('call', { target, args }),
