@@ -76,6 +76,7 @@
   </label>
 
   <button
+    class="primary"
     type="submit"
     disabled={busy}
     {@attach ccNode({

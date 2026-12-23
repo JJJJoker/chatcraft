@@ -122,6 +122,7 @@
   </label>
 
   <button
+    class="primary"
     type="submit"
     disabled={busy || login.trim().length < 2 || password.length < 8}
     {@attach ccNode({

@@ -14,7 +14,7 @@
   );
   const style = $derived(
     `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;` +
-      (src ? '' : `background:hsl(${hue} 45% 32%);`) +
+      (src ? '' : `background:hsl(${hue} 52% 46%);`) +
       (square ? 'border-radius:8px;' : 'border-radius:50%;')
   );
 </script>

@@ -7,14 +7,14 @@
  */
 
 const BASE_TOKENS: Record<string, string> = {
-  '--cc-bg': '#14161a',
-  '--cc-panel': '#1c1f25',
-  '--cc-border': '#2b3038',
-  '--cc-text': '#e6e8eb',
-  '--cc-muted': '#8b93a1',
-  '--cc-accent': '#4c8dff',
-  '--cc-error': '#ff6b6b',
-  '--cc-danger': '#d9534f',
+  '--cc-bg': '#f6f7f9',
+  '--cc-panel': '#ffffff',
+  '--cc-border': '#e2e5ea',
+  '--cc-text': '#1c1f26',
+  '--cc-muted': '#6b7280',
+  '--cc-accent': '#3b6fe0',
+  '--cc-error': '#d93a3a',
+  '--cc-danger': '#c9302c',
   '--cc-radius': '8px',
   '--cc-sidebar-width': '260px',
   '--cc-panel-width': '280px'

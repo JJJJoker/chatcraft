@@ -296,21 +296,21 @@ window.chatcraft = {
 `;
 
 const UI_BASE_STYLE = String.raw`
-:root { color-scheme: light dark; }
+:root { color-scheme: light; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
   font: 14px/1.5 system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  background: var(--cc-bg, #14161a);
-  color: var(--cc-text, #e6e8eb);
+  background: var(--cc-bg, #f6f7f9);
+  color: var(--cc-text, #1c1f26);
 }
-a { color: var(--cc-accent, #4c8dff); }
+a { color: var(--cc-accent, #3b6fe0); }
 button, input, textarea, select {
-  font: inherit; color: inherit; background: var(--cc-panel, #1c1f25);
-  border: 1px solid var(--cc-border, #2b3038); border-radius: var(--cc-radius, 8px); padding: 6px 10px;
+  font: inherit; color: inherit; background: var(--cc-panel, #ffffff);
+  border: 1px solid var(--cc-border, #e2e5ea); border-radius: var(--cc-radius, 8px); padding: 6px 10px;
 }
 button { cursor: pointer; }
-.muted { color: var(--cc-muted, #8b93a1); font-size: 12px; }
+.muted { color: var(--cc-muted, #6b7280); font-size: 12px; }
 `;
 
 /** Worker 源码 = 禁网 + 桥 + 插件代码。 */

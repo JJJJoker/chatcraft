@@ -47,11 +47,12 @@
   const KEY = 'settings';
   const APPLY_EVENT = 'top.chatcraft.aurora.apply';
   const PALETTES = [
+    { id: 'mist', name: '晨雾（浅）', accent: '#6d5ce7' },
     { id: 'violet', name: '紫罗兰', accent: '#a78bfa' },
     { id: 'ocean', name: '深海', accent: '#22d3ee' },
     { id: 'sunset', name: '暮色', accent: '#fb923c' }
   ];
-  const DEFAULTS = { palette: 'violet', glow: true, blur: true, bubbles: true, rounded: true, wide: false };
+  const DEFAULTS = { palette: 'mist', glow: true, blur: true, bubbles: true, rounded: true, wide: false };
   const TOGGLES = ['glow', 'blur', 'bubbles', 'rounded', 'wide'];
 
   let settings = { ...DEFAULTS };

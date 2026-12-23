@@ -1,14 +1,14 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   /* 主题 token：插件只能改这些变量。 */
-  --cc-bg: #14161a;
-  --cc-panel: #1c1f25;
-  --cc-border: #2b3038;
-  --cc-text: #e6e8eb;
-  --cc-muted: #8b93a1;
-  --cc-accent: #4c8dff;
-  --cc-error: #ff6b6b;
-  --cc-danger: #d9534f;
+  --cc-bg: #f6f7f9;
+  --cc-panel: #ffffff;
+  --cc-border: #e2e5ea;
+  --cc-text: #1c1f26;
+  --cc-muted: #6b7280;
+  --cc-accent: #3b6fe0;
+  --cc-error: #d93a3a;
+  --cc-danger: #c9302c;
   --cc-radius: 8px;
   font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
@@ -1369,4 +1369,64 @@ small {
   margin: 6px 0 0;
   font-size: 11px;
   overflow-x: auto;
+}
+
+/* ===== 浅色主题下的层次与可读性 ===== */
+.sidebar {
+  background: color-mix(in srgb, var(--cc-panel) 60%, var(--cc-bg));
+}
+
+.sidebar-header,
+.room-header {
+  background: var(--cc-panel);
+}
+
+.room-item.active {
+  background: color-mix(in srgb, var(--cc-accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--cc-accent) 35%, transparent);
+  color: var(--cc-accent);
+  font-weight: 550;
+}
+
+.room-item:hover {
+  background: color-mix(in srgb, var(--cc-accent) 6%, transparent);
+}
+
+.composer {
+  background: var(--cc-panel);
+}
+
+.composer textarea {
+  background: var(--cc-bg);
+}
+
+/* 登录/注册卡片在浅底上要有边界感 */
+.login {
+  box-shadow: 0 4px 24px rgba(26, 29, 36, 0.06);
+}
+
+/* 对话框遮罩浅一点，避免突兀 */
+.dialog-backdrop {
+  background: rgba(26, 29, 36, 0.32);
+}
+
+/* 代码块与信封在浅底上用淡灰 */
+.ext pre,
+.code-block {
+  background: color-mix(in srgb, var(--cc-bg) 70%, var(--cc-panel));
+  border-radius: 6px;
+  padding: 8px;
+}
+
+/* 状态色在白底上要够深 */
+.tag.on,
+.status-badge.running {
+  color: #0f8a52;
+  border-color: #0f8a52;
+}
+
+.status-badge.unauthorized,
+.risk.medium {
+  color: #a86a12;
+  border-color: #c98a2e;
 }

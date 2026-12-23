@@ -13,6 +13,22 @@ const APPLY_EVENT = 'top.chatcraft.aurora.apply';
 const KEY = 'settings';
 
 const PALETTES = {
+  mist: {
+    name: '晨雾（浅）',
+    tokens: {
+      '--cc-bg': '#f4f6fb',
+      '--cc-panel': '#ffffff',
+      '--cc-border': '#dfe4ef',
+      '--cc-text': '#1e2330',
+      '--cc-muted': '#6a7385',
+      '--cc-accent': '#6d5ce7',
+      '--cc-error': '#dc4b5d',
+      '--cc-radius': '14px'
+    },
+    glowA: '#a5b4fc',
+    glowB: '#c4b5fd',
+    glowC: '#99f6e4'
+  },
   violet: {
     name: '紫罗兰',
     tokens: {
@@ -63,10 +79,22 @@ const PALETTES = {
   }
 };
 
-const DEFAULTS = { palette: 'violet', glow: true, blur: true, bubbles: true, rounded: true, wide: false };
+const DEFAULTS = { palette: 'mist', glow: true, blur: true, bubbles: true, rounded: true, wide: false };
+
+/** 判断十六进制底色是否偏亮。 */
+function isLight(hex) {
+  const value = String(hex).replace('#', '');
+  if (value.length !== 6) return false;
+  const r = parseInt(value.slice(0, 2), 16);
+  const g = parseInt(value.slice(2, 4), 16);
+  const b = parseInt(value.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 140;
+}
 
 /** 生成整套 CSS。玻璃拟态：半透明面板 + 背景光斑 + 模糊。 */
 function buildCss(palette, options) {
+  // 浅色配色下光斑与阴影都要收敛，否则糊成一片。
+  const light = isLight(palette.tokens['--cc-bg']);
   const blur = options.blur ? 'backdrop-filter: blur(18px) saturate(140%);' : '';
   const glow = options.glow
     ? `
@@ -77,9 +105,9 @@ body::before {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(38% 42% at 18% 22%, ${palette.glowA}55 0%, transparent 62%),
-    radial-gradient(34% 38% at 82% 18%, ${palette.glowB}4d 0%, transparent 60%),
-    radial-gradient(42% 46% at 62% 88%, ${palette.glowC}45 0%, transparent 64%);
+    radial-gradient(38% 42% at 18% 22%, ${palette.glowA}${light ? '30' : '55'} 0%, transparent 62%),
+    radial-gradient(34% 38% at 82% 18%, ${palette.glowB}${light ? '28' : '4d'} 0%, transparent 60%),
+    radial-gradient(42% 46% at 62% 88%, ${palette.glowC}${light ? '26' : '45'} 0%, transparent 64%);
   filter: blur(30px);
 }`
     : '';
@@ -93,7 +121,7 @@ body::before {
   background: color-mix(in srgb, var(--cc-panel) 78%, transparent);
   border: 1px solid color-mix(in srgb, var(--cc-border) 70%, transparent);
   ${blur}
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 4px 16px rgba(30, 35, 48, ${light ? '0.07' : '0.28'});
 }
 `
     : '';
@@ -156,7 +184,7 @@ ${glow}
 
 .avatar {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc-accent) 26%, transparent),
-              0 4px 14px rgba(0, 0, 0, 0.3);
+              0 3px 10px rgba(30, 35, 48, ${light ? '0.10' : '0.3'});
 }
 
 ${bubble}
@@ -193,7 +221,7 @@ ${bubble}
   background: color-mix(in srgb, var(--cc-panel) 82%, transparent);
   ${blur}
   border-radius: ${radius};
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 16px 44px rgba(30, 35, 48, ${light ? '0.10' : '0.45'});
 }
 
 .messages::-webkit-scrollbar, .lists::-webkit-scrollbar { width: 8px; }
@@ -218,7 +246,7 @@ async function undoAll() {
 }
 
 async function apply(settings) {
-  const palette = PALETTES[settings.palette] ?? PALETTES.violet;
+  const palette = PALETTES[settings.palette] ?? PALETTES.mist;
   await undoAll();
   current.push(await chatcraft.theme.contribute(palette.tokens));
   current.push(await chatcraft.modules.decorate('core.layout', { css: buildCss(palette, settings) }));
