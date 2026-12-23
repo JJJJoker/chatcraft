@@ -10,6 +10,18 @@ const URL = process.env.CC_URL ?? 'http://127.0.0.1:5173';
 const OUT = '/Users/tongtianhao/Desktop/myfile/deepseek/developed/chatcraft/tests/out';
 const PASSWORD = 'ChatCraft!2026#dev';
 const ID = 'top.chatcraft.sentinel';
+
+/** 打开某插件的设置面板：设置 → 插件 → 点开该插件详情。 */
+async function openPluginSettings(page, pluginId) {
+  await page.evaluate(() => document.querySelector('[data-cc-id="sidebar.settings"]')?.click());
+  await new Promise(r => setTimeout(r, 800));
+  await page.evaluate(() => document.querySelector('[data-cc-id="settings.tab:plugins"]')?.click());
+  await new Promise(r => setTimeout(r, 1800));
+  await page.evaluate((pid) => document.querySelector(`[data-cc-id="plugins.detail:${pid}"]`)?.click(), pluginId);
+  await new Promise(r => setTimeout(r, 2200));
+}
+
+
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await puppeteer.launch({
@@ -61,14 +73,19 @@ await sleep(3500);
 const installed = await a.evaluate((id) => {
   const k = window.__chatcraft;
   const p = k.pluginHost.get(id);
-  return { running: k.pluginHost.isRunning(id), granted: [...(p?.granted ?? [])], tabs: k.modules.resolve('sidebar.tab').map(m => m.id) };
+  return {
+    running: k.pluginHost.isRunning(id),
+    granted: [...(p?.granted ?? [])],
+    tabs: k.modules.resolve('sidebar.tab').map(m => m.id),
+    settingsPanels: k.modules.tree().filter(m => m.slot.startsWith('plugin.settings.')).map(m => m.id)
+  };
 }, ID);
 check('插件已启用', installed.running);
 check('六项能力已授予', installed.granted.length === 6, JSON.stringify(installed.granted));
-check('哨兵 tab 出现', installed.tabs.includes(`${ID}.panel`), installed.tabs.join(', '));
+check('面板归到插件设置里（不占侧边栏）', installed.settingsPanels?.includes(`${ID}.panel`) && !installed.tabs.includes(`${ID}.panel`), JSON.stringify(installed.settingsPanels));
 
 console.log('\n== 打开面板，确认示例规则');
-await a.click(`[data-cc-id="sidebar.tab:${ID}.panel"]`);
+await openPluginSettings(a, ID);
 await sleep(2200);
 const frame = await (await a.$(`[data-module="${ID}.panel"] iframe`)).contentFrame();
 await frame.waitForSelector('.rule', { timeout: 20000 });
@@ -123,7 +140,7 @@ await a.type('[data-cc-id="composer.input"]', `芝麻开门 自己发的 ${stamp
 await a.keyboard.press('Enter');
 await sleep(3500);
 // 发完自己的消息后再切回哨兵 tab（切 tab 会销毁 iframe，必须重取）
-await a.click(`[data-cc-id="sidebar.tab:${ID}.panel"]`);
+await openPluginSettings(a, ID);
 await sleep(2200);
 const frame2 = await (await a.$(`[data-module="${ID}.panel"] iframe`)).contentFrame();
 await frame2.waitForSelector('.rule', { timeout: 20000 });

@@ -9,7 +9,8 @@ const ACTIVE_KEY = 'active';
 
 chatcraft.modules.register({
   id: PANEL_ID,
-  slot: 'sidebar.tab',
+  // 设置面板归到「设置 → 插件 → 本插件详情」里，不占侧边栏一级 tab。
+  slot: 'plugin.settings',
   title: '界面',
   order: 40,
   height: 620

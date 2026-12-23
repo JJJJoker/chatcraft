@@ -235,6 +235,18 @@ Hero 区的动图演示了核心机制：**同一条消息在三种客户端呈�
 
 ---
 
+### 插件设置在哪
+
+**设置 → 插件 → 点开对应插件**。设置面板和授权范围放在一起，不占侧边栏一级导航。
+
+![插件设置在详情里](docs/screenshots/plugin-settings.png)
+
+侧边栏只有「会话」「好友」——装多少插件都不会变多。
+
+写插件时用 `slot: 'plugin.settings'`。确实要做主导航（比如一个独立收件箱视图）才显式声明 `topLevel: true` 上侧边栏。老代码写 `sidebar.tab` 但没声明 `topLevel` 的会被自动归位，不会挤占导航。
+
+---
+
 ### 插件市场：官方与社区分级
 
 ![插件市场](docs/screenshots/market-list.png)

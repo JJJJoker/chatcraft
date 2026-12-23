@@ -15,6 +15,7 @@
   } from '../../kernel/plugin-host.svelte';
   import { ui } from '../../kernel/ui.svelte';
   import { ccNode } from '../automation';
+  import ModuleSlot from '../ModuleSlot.svelte';
 
   const host = kernel.pluginHost;
   const plugins = $derived(host.list());
@@ -383,6 +384,19 @@
         </div>
 
         {#if expanded === id}
+          <!-- 插件自己的设置放在最前：这是用户点进来最想改的东西 -->
+          {#if running}
+            <div class="plugin-settings">
+              <div class="row spread">
+                <strong>插件设置</strong>
+                <span class="hint">由插件自己提供</span>
+              </div>
+              <ModuleSlot name={`plugin.settings.${id}`} />
+            </div>
+          {:else}
+            <p class="hint">启用后这里会显示该插件自己的设置项。</p>
+          {/if}
+
           <div class="grants">
             <div class="row spread">
               <strong>授权范围</strong>

@@ -30,6 +30,16 @@ page.on('console', (m) => {
 });
 page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
 
+/** 打开某插件的设置面板：设置 → 插件 → 点开该插件详情。 */
+async function openPluginSettings(page, pluginId) {
+  await page.evaluate(() => document.querySelector('[data-cc-id="sidebar.settings"]')?.click());
+  await new Promise(r => setTimeout(r, 800));
+  await page.evaluate(() => document.querySelector('[data-cc-id="settings.tab:plugins"]')?.click());
+  await new Promise(r => setTimeout(r, 1800));
+  await page.evaluate((pid) => document.querySelector(`[data-cc-id="plugins.detail:${pid}"]`)?.click(), pluginId);
+  await new Promise(r => setTimeout(r, 2200));
+}
+
 const failures = [];
 const check = (name, ok, detail = '') => {
   
@@ -83,16 +93,16 @@ const installed = await page.evaluate((id) => {
     enabled: plugin?.enabled,
     running: host.isRunning(id),
     granted: plugin ? [...plugin.granted] : [],
-    tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id)
+    tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id),
+    settingsPanels: window.__chatcraft.modules.tree().filter((m) => m.slot.startsWith('plugin.settings.')).map((m) => m.id)
   };
 }, PLUGIN_ID);
 check('已安装并启用', installed.exists && installed.enabled && installed.running, JSON.stringify(installed));
 check('权限已授予', installed.granted.includes('ui.layout') && installed.granted.includes('ui.theme'));
-check('新增「界面」tab', installed.tabs.includes(`${PLUGIN_ID}.panel`), installed.tabs.join(', '));
+check('面板归到插件设置里（不占侧边栏）', installed.settingsPanels?.includes(`${PLUGIN_ID}.panel`) && !installed.tabs.includes(`${PLUGIN_ID}.panel`), JSON.stringify(installed.settingsPanels));
 
 console.log('\n== 打开插件面板');
-await page.click(`[data-cc-id="sidebar.tab:${PLUGIN_ID}.panel"]`);
-await sleep(1800);
+await openPluginSettings(page, PLUGIN_ID);
 let frame = await pluginFrame();
 check('插件面板 iframe 存在', !!frame);
 if (frame) {
@@ -196,9 +206,10 @@ const afterReload = await page.evaluate((id) => ({
   running: window.__chatcraft.pluginHost.isRunning(id),
   accent: getComputedStyle(document.documentElement).getPropertyValue('--cc-accent').trim(),
   sidebarStyle: document.querySelector('[data-module="core.sidebar"]')?.getAttribute('style') ?? '',
-  tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id)
+  tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id),
+    settingsPanels: window.__chatcraft.modules.tree().filter((m) => m.slot.startsWith('plugin.settings.')).map((m) => m.id)
 }), PLUGIN_ID);
-check('插件自动启用', afterReload.running && afterReload.tabs.includes(`${PLUGIN_ID}.panel`));
+check('插件自动启用', afterReload.running && afterReload.settingsPanels?.includes(`${PLUGIN_ID}.panel`), JSON.stringify(afterReload.settingsPanels));
 check('方案自动恢复', afterReload.accent === '#3fbf7f' && /width:\s*340px/.test(afterReload.sidebarStyle), JSON.stringify(afterReload));
 await page.screenshot({ path: `${OUT}/mk4-restored.png` });
 
@@ -209,7 +220,8 @@ const afterDisable = await page.evaluate((id) => ({
   running: window.__chatcraft.pluginHost.isRunning(id),
   accent: getComputedStyle(document.documentElement).getPropertyValue('--cc-accent').trim(),
   sidebarStyle: document.querySelector('[data-module="core.sidebar"]')?.getAttribute('style') ?? '',
-  tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id)
+  tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id),
+    settingsPanels: window.__chatcraft.modules.tree().filter((m) => m.slot.startsWith('plugin.settings.')).map((m) => m.id)
 }), PLUGIN_ID);
 check('沙箱停止', !afterDisable.running);
 check('配色与尺寸都还原', afterDisable.accent === '#3b6fe0' && !/width:\s*340px/.test(afterDisable.sidebarStyle), JSON.stringify(afterDisable));

@@ -257,7 +257,8 @@ async function apply(settings) {
 
 chatcraft.modules.register({
   id: 'top.chatcraft.terminal.panel',
-  slot: 'sidebar.tab',
+  // 设置面板归到「设置 → 插件 → 本插件详情」里，不占侧边栏一级 tab。
+  slot: 'plugin.settings',
   title: '终端',
   order: 44,
   height: 400

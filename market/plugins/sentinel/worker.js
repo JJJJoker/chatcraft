@@ -143,7 +143,8 @@ async function record(entry, payload) {
 
 chatcraft.modules.register({
   id: PANEL,
-  slot: 'sidebar.tab',
+  // 设置面板归到「设置 → 插件 → 本插件详情」里，不占侧边栏一级 tab。
+  slot: 'plugin.settings',
   title: '哨兵',
   order: 50,
   height: 640

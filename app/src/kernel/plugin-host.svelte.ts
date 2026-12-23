@@ -549,12 +549,23 @@ export class PluginHost {
       case 'modules.register': {
         const id = String(args.id ?? '');
         if (!id.startsWith(`${pluginId}.`)) throw new Error(`模块 id 必须以 "${pluginId}." 开头`);
+        const requestedSlot = String(args.slot ?? '');
+        // 插件设置默认归到「设置 → 插件 → 该插件详情」里，不占侧边栏一级 tab。
+        //
+        // 想上侧边栏必须显式声明 topLevel: true —— 那是插件确实要做主导航
+        // （比如一个独立的收件箱视图），而不是把自己的配置项塞进主导航。
+        const wantsTopLevel = args.topLevel === true;
+        // 两种写法都收：显式的 plugin.settings，或历史遗留的 sidebar.tab。
+        const isSettingsPanel =
+          requestedSlot === 'plugin.settings' ||
+          (requestedSlot === 'sidebar.tab' && !wantsTopLevel);
+        const slot = isSettingsPanel ? `plugin.settings.${pluginId}` : requestedSlot;
         return this.#track(
           running,
           `register:${id}`,
           kernel.modules.register({
             id,
-            slot: String(args.slot ?? ''),
+            slot,
             title: args.title ? String(args.title) : undefined,
             order: typeof args.order === 'number' ? args.order : undefined,
             replaces: Array.isArray(args.replaces) ? args.replaces.map(String) : undefined,
@@ -815,13 +826,18 @@ export class PluginHost {
   }
 }
 
-/** 内置示例插件：新增一个 tab，订阅消息事件并把计数存在本地存储。 */
+/**
+ * 内置示例插件：新增一个侧边栏 tab，订阅消息事件并把计数存在本地存储。
+ *
+ * 这里显式声明 topLevel: true —— 它演示的就是「新增主导航 tab」。
+ * 普通插件的设置面板应该用 slot: 'plugin.settings'，不占侧边栏。
+ */
 export const EXAMPLE_PLUGIN = {
   manifest: {
     id: 'com.example.demo',
     name: '示例插件',
     version: '1.0.0',
-    description: '新增一个 tab，统计收到的消息数。用来验证热加载与授权。',
+    description: '新增一个侧边栏 tab，统计收到的消息数。演示 topLevel 主导航；普通设置面板请用 plugin.settings。',
     permissions: ['ui.modules', 'messages.read', 'storage']
   },
   workerCode: `// 插件逻辑：没有 DOM、没有网络，只能通过 chatcraft 桥调用宿主
@@ -829,7 +845,9 @@ chatcraft.modules.register({
   id: 'com.example.demo.tab',
   slot: 'sidebar.tab',
   title: '示例',
-  order: 30
+  order: 30,
+  // 显式声明要上主导航。不写这行会被归到「设置 → 插件 → 详情」里。
+  topLevel: true
 });
 `,
   uiCode: `<div>

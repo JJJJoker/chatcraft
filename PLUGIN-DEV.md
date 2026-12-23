@@ -80,7 +80,8 @@ messages.read 同时覆盖 messages.history（读一段历史做聚合）。chat
 
 | 槽位 | 位置 |
 |---|---|
-| sidebar.tab | 侧边栏的一个 tab（多 tab 就是往这里加模块） |
+| plugin.settings | 插件自己的设置面板（默认位置，在设置→插件→本插件详情里） |
+| sidebar.tab | 侧边栏一级 tab —— 需要显式 topLevel: true，见下方说明 |
 | sidebar.actions | 侧边栏上方的操作按钮 |
 | sidebar.header | 侧边栏头部（品牌、设置入口旁边） |
 | sidebar.footer | 侧边栏底部 |
@@ -91,6 +92,28 @@ messages.read 同时覆盖 messages.history（读一段历史做聚合）。chat
 | app / sidebar / main | 整体布局，用 replaces 覆盖内置模块时用 |
 
 模块自己也可以继续开槽位，所以树可以一直加深。同一槽位里按 order 叠放，小的在前。
+
+设置面板该放哪：默认用 plugin.settings，它会出现在「设置 → 插件 → 点开本插件」里，和授权范围放在一起。不要把配置项塞进侧边栏一级导航——那里是会话与好友的位置。
+
+```js
+// 推荐：设置面板归到插件详情里
+chatcraft.modules.register({
+  id: 'com.example.cool.panel',
+  slot: 'plugin.settings',
+  title: '设置',
+  height: 420
+});
+
+// 确实要做主导航时才这样（例如一个独立收件箱视图）
+chatcraft.modules.register({
+  id: 'com.example.inbox.view',
+  slot: 'sidebar.tab',
+  title: '收件箱',
+  topLevel: true
+});
+```
+
+兼容说明：老代码写 slot: sidebar.tab 但没声明 topLevel 的，宿主会自动归到 plugin.settings，不会占用侧边栏。想保留在侧边栏就显式加 topLevel: true。
 
 ## 改造界面
 

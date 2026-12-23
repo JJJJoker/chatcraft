@@ -507,6 +507,16 @@ HKDF 的 salt 绑定房间 id、info 绑定双方指纹（排序后拼接），�
 2. **绝不能把自己发的 offer 当成对端公钥**。实时事件与历史扫描都会看到自己的消息，必须按 `authorId === viewerId` 排除，否则协商出错误密钥、双方安全码不一致。
 3. **身份持久化要在 sync attach 之后绑定再 attach**。`e2ee.attach` 会调 load 回调读云端快照，而快照是 sync 的 pull 拉下来的，顺序错了就取不到。
 
+**插件设置面板的默认位置**
+插件的配置项不该占侧边栏一级导航——那是会话与好友的位置。新增 `plugin.settings` 槽位，宿主把它解析成 `plugin.settings.<pluginId>`，在「设置 → 插件 → 点开该插件」里渲染，和授权范围放在一起（设置在前，授权在后）。
+
+规则：
+- `slot: 'plugin.settings'` 是推荐写法
+- `slot: 'sidebar.tab'` **不带** `topLevel: true` 时自动归到 plugin.settings（兼容老代码）
+- 想真的上侧边栏必须显式 `topLevel: true`——那表示插件确实要做主导航（如独立收件箱视图），而不是塞配置项
+
+七个官方插件全部改用 `plugin.settings`。装四个插件后侧边栏仍只有「会话」「好友」两项。
+
 **插件适配（`chatcraft.e2eeStatus`）**
 插件要能判断自己是否还能工作。新增 `e2ee.status` RPC（桥上是 `chatcraft.e2eeStatus(roomId?)`），只回元信息：`state` / `enabled` / `canDecrypt` / `hasPeerKey`；不传 roomId 时回 `{state, enabledRooms}`。**不给密钥、不给明文**，所以不构成新的数据出口，与 whoami 同类前置放行、不占额外能力。
 

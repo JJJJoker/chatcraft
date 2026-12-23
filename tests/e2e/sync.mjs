@@ -51,6 +51,7 @@ const state = (page) =>
       running: k.pluginHost.isRunning(id),
       granted: k.pluginHost.get(id)?.granted?.length ?? 0,
       tabs: k.modules.resolve('sidebar.tab').map((m) => m.id),
+      settingsPanels: k.modules.tree().filter((m) => m.slot.startsWith('plugin.settings.')).map((m) => m.id),
       accent: getComputedStyle(document.documentElement).getPropertyValue('--cc-accent').trim(),
       sync: { status: k.sync ? undefined : undefined }
     };
@@ -93,7 +94,7 @@ console.log('  B sync:', JSON.stringify(bSync));
 check('B 自动恢复插件安装记录', bState.installed.includes(PLUGIN_ID), JSON.stringify(bState.installed));
 check('B 插件自动启用', bState.running);
 check('B 授权一并恢复', bState.granted === 4, String(bState.granted));
-check('B 插件 tab 出现', bState.tabs.includes(`${PLUGIN_ID}.panel`), bState.tabs.join(', '));
+check('B 面板归到插件设置里', bState.settingsPanels?.includes(`${PLUGIN_ID}.panel`), JSON.stringify(bState.settingsPanels));
 check('B 主题设置跟随账号', bState.accent === '#ff8800', bState.accent);
 await b.screenshot({ path: `${OUT}/sy2-deviceB.png` });
 

@@ -31,6 +31,7 @@ const SUITES = [
   'modules',
   'plugins',
   'plugin-list',
+  'plugin-settings',
   'market',
   'market-community',
   'market-upload-ui',

@@ -204,7 +204,8 @@ chatcraft.renderers.register({
 // ---------- 发起面板 ----------
 chatcraft.modules.register({
   id: PANEL,
-  slot: 'sidebar.tab',
+  // 设置面板归到「设置 → 插件 → 本插件详情」里，不占侧边栏一级 tab。
+  slot: 'plugin.settings',
   title: '投票',
   order: 52,
   height: 560

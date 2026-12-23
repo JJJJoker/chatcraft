@@ -37,7 +37,12 @@ async function install(page, id) {
   await page.evaluate(() => document.querySelector('[data-cc-id="settings.tab:market"]').click());
   await sleep(2600);
   await page.evaluate((pid) => document.querySelector(`[data-cc-id="market.install:${pid}"]`)?.click(), id);
-  await sleep(4200);
+  // 下载 + 校验 + 建沙箱要时间，等它真的跑起来再走，别用固定 sleep 赌。
+  await page.waitForFunction(
+    (pid) => window.__chatcraft.pluginHost.isRunning(pid),
+    { timeout: 30000 }, id
+  ).catch(() => {});
+  await sleep(1200);
   await page.evaluate(() => document.querySelector('[data-cc-id="settings.close"]').click());
   await sleep(700);
 }
@@ -193,10 +198,15 @@ const note = await A.page.evaluate(async () => {
 check('写下了加密提示记录', Boolean(note?.text), JSON.stringify(note));
 
 console.log('\n== 哨兵面板显示横幅');
-await A.page.evaluate(() => document.querySelector('[data-cc-id="sidebar.tab:top.chatcraft.sentinel.panel"]')?.click());
-await sleep(3000);
+// 面板现在在「设置 → 插件 → 详情」里，不在侧边栏。
+await A.page.evaluate(() => document.querySelector('[data-cc-id="sidebar.settings"]')?.click());
+await sleep(800);
+await A.page.evaluate(() => document.querySelector('[data-cc-id="settings.tab:plugins"]')?.click());
+await sleep(1800);
+await A.page.evaluate(() => document.querySelector('[data-cc-id="plugins.detail:top.chatcraft.sentinel"]')?.click());
+await sleep(2500);
 const banner = await (async () => {
-  const handle = await A.page.$('[data-module="top.chatcraft.sentinel.panel"] iframe');
+  const handle = await A.page.$('.plugin-settings iframe');
   if (!handle) return null;
   const frame = await handle.contentFrame();
   if (!frame) return null;

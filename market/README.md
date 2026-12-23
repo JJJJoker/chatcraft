@@ -140,6 +140,22 @@ market/
 - 代码 ≤256 KB，截图 ≤4 张且单张 ≤900 KB
 - 服务端只存储与分发，不执行任何用户代码
 
+## 设置面板放哪
+
+官方插件的设置面板都挂在 `plugin.settings`，出现在「设置 → 插件 → 点开该插件」里，**不占侧边栏一级 tab**。
+
+写自己的插件时：
+
+```js
+// 推荐
+chatcraft.modules.register({ id: 'com.you.x.panel', slot: 'plugin.settings', title: '设置' });
+
+// 确实要做主导航时才这样
+chatcraft.modules.register({ id: 'com.you.x.view', slot: 'sidebar.tab', title: '视图', topLevel: true });
+```
+
+老写法（`sidebar.tab` 不带 `topLevel`）会被自动归到 plugin.settings，不会挤占侧边栏。
+
 ## 加密会话下的行为
 
 私聊开启端到端加密后，插件读到的正文是密文。用 `chatcraft.e2eeStatus(roomId)` 查状态（不占额外能力，只回元信息）。

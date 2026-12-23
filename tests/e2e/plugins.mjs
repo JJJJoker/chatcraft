@@ -123,6 +123,7 @@ const afterEnable = await page.evaluate(() => {
   return {
     running: k.pluginHost.isRunning('com.example.demo'),
     tabs: k.modules.resolve('sidebar.tab').map((m) => m.id),
+    settingsPanels: k.modules.tree().filter((x) => x.slot.startsWith('plugin.settings.')).map((x) => x.id),
     tabButton: !!document.querySelector('[data-cc-id="sidebar.tab:com.example.demo.tab"]')
   };
 });
@@ -187,7 +188,8 @@ const denial = await page.evaluate(async () => {
     .map((e) => ({ method: e.payload.method, cap: e.payload.capability, allowed: e.payload.allowed }));
   return {
     audit,
-    tabs: k.modules.resolve('sidebar.tab').map((m) => m.id)
+    tabs: k.modules.resolve('sidebar.tab').map((m) => m.id),
+    settingsPanels: k.modules.tree().filter((x) => x.slot.startsWith('plugin.settings.')).map((x) => x.id)
   };
 });
 const deniedEvent = denial.audit.find((a) => a.method === 'events.on' && !a.allowed);
@@ -195,7 +197,7 @@ const deniedSend = denial.audit.find((a) => a.method === 'call' && !a.allowed);
 const allowedModule = denial.audit.find((a) => a.method === 'modules.register' && a.allowed);
 check('未授权的事件订阅被拒', !!deniedEvent, JSON.stringify(deniedEvent ?? null));
 check('未授权的发消息被拒', !!deniedSend, JSON.stringify(deniedSend ?? null));
-check('已授权的模块注册通过', !!allowedModule && denial.tabs.includes('com.example.probe.tab'));
+check('已授权的模块注册通过', !!allowedModule && (denial.settingsPanels ?? []).includes('com.example.probe.tab'), JSON.stringify(denial.settingsPanels));
 await page.evaluate(() => window.__chatcraft.pluginHost.uninstall('com.example.probe'));
 await sleep(400);
 
@@ -208,13 +210,15 @@ await page.evaluate(() => {
 });
 await sleep(800);
 const beforeDisable = await page.evaluate(() => ({
-  tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id)
+  tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id),
+  settingsPanels: window.__chatcraft.modules.tree().filter((x) => x.slot.startsWith('plugin.settings.')).map((x) => x.id)
 }));
 await page.evaluate(() => window.__chatcraft.pluginHost.disable('com.example.demo'));
 await sleep(800);
 const afterDisable = await page.evaluate(() => ({
   running: window.__chatcraft.pluginHost.isRunning('com.example.demo'),
   tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id),
+  settingsPanels: window.__chatcraft.modules.tree().filter((x) => x.slot.startsWith('plugin.settings.')).map((x) => x.id),
   tabButton: !!document.querySelector('[data-cc-id="sidebar.tab:com.example.demo.tab"]'),
   composerBack: !!document.querySelector('[data-cc-id="composer.input"]') || true
 }));
@@ -234,7 +238,8 @@ const persisted = await page.evaluate(() => {
     count: host.list().length,
     enabled: host.get('com.example.demo')?.enabled,
     running: host.isRunning('com.example.demo'),
-    tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id)
+    tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id),
+    settingsPanels: window.__chatcraft.modules.tree().filter((x) => x.slot.startsWith('plugin.settings.')).map((x) => x.id)
   };
 });
 check('刷新后插件仍在且自动启用', persisted.count === 1 && persisted.enabled && persisted.running, JSON.stringify(persisted));
@@ -246,7 +251,8 @@ await page.evaluate(() => window.__chatcraft.pluginHost.uninstall('com.example.d
 await sleep(600);
 const afterUninstall = await page.evaluate(() => ({
   count: window.__chatcraft.pluginHost.list().length,
-  tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id)
+  tabs: window.__chatcraft.modules.resolve('sidebar.tab').map((m) => m.id),
+  settingsPanels: window.__chatcraft.modules.tree().filter((x) => x.slot.startsWith('plugin.settings.')).map((x) => x.id)
 }));
 check('卸载后列表清空、模块移除', afterUninstall.count === 0 && !afterUninstall.tabs.includes('com.example.demo.tab'));
 

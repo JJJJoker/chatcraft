@@ -2109,3 +2109,22 @@ textarea.mono {
   font-family: 'SF Mono', Menlo, Consolas, monospace;
   font-size: 11.5px;
 }
+
+/* ===== 插件详情内的设置面板 ===== */
+.plugin-settings {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+/* 授权区排在设置之后，用分隔线区分 */
+.plugin-settings + .grants {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cc-border);
+}
+
+/* 插件面板在设置页里不限高，跟着内容长 */
+.plugin-settings .module-frame {
+  min-height: 120px;
+}

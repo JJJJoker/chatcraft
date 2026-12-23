@@ -260,7 +260,8 @@ async function apply(settings) {
 // 挂控制面板。
 chatcraft.modules.register({
   id: 'top.chatcraft.aurora.panel',
-  slot: 'sidebar.tab',
+  // 设置面板归到「设置 → 插件 → 本插件详情」里，不占侧边栏一级 tab。
+  slot: 'plugin.settings',
   title: '极光',
   order: 41,
   height: 430
