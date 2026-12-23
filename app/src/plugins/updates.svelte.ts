@@ -103,6 +103,31 @@ function pickAsset(assets: ReleaseAsset[], platform: string): ReleaseAsset | nul
   return null;
 }
 
+/** 没有 release 时退回到最新 tag（只有源码，没有安装包）。 */
+async function latestTag(): Promise<ReleaseInfo | null> {
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${REPO.owner}/${REPO.name}/tags?per_page=1`,
+      { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' }
+    );
+    if (!response.ok) return null;
+    const list = (await response.json()) as Record<string, unknown>[];
+    const first = list[0];
+    if (!first?.name) return null;
+    const tag = String(first.name);
+    return {
+      version: tag.replace(/^v/i, ''),
+      tag,
+      url: `https://github.com/${REPO.owner}/${REPO.name}/releases/tag/${tag}`,
+      notes: '',
+      publishedAt: null,
+      assets: []
+    };
+  } catch {
+    return null;
+  }
+}
+
 export const updates: Plugin = {
   manifest: { id: 'updates', version: '0.1.0' },
   setup({ provide }) {
@@ -126,11 +151,19 @@ export const updates: Plugin = {
             { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' }
           );
           if (response.status === 404) {
-            // 还没有发布过 release：不算错误。
-            state.status = 'current';
-            state.latest = null;
-            state.message = '还没有发布正式版本';
+            // 还没建 release，但有 tag 也算一个版本（只打了 tag 的情况）。
+            const tagged = await latestTag();
+            if (!tagged) {
+              state.status = 'current';
+              state.latest = null;
+              state.message = '还没有发布正式版本';
+              state.checkedAt = Date.now();
+              return state;
+            }
+            state.latest = tagged;
             state.checkedAt = Date.now();
+            state.status = compareVersions(tagged.version, APP_VERSION) > 0 ? 'available' : 'current';
+            if (state.status === 'current') state.message = '已经是最新版本';
             return state;
           }
           if (!response.ok) throw new Error(`GitHub 返回 ${response.status}`);

@@ -19,7 +19,9 @@
 GET https://api.github.com/repos/JJJJoker/chatcraft/releases/latest
 ```
 
-只读公开 API，不需要 token。返回 404（还没发过 release）不算错误，显示「还没有发布正式版本」。
+只读公开 API，不需要 token。
+
+如果还没建 release，会退回到最新 **tag**（`/tags?per_page=1`）——只打了 tag 也能比版本，只是没有安装包可下。两者都没有才显示「还没有发布正式版本」。
 
 版本比较是语义化的：忽略 `v` 前缀与预发布后缀，逐段比数字。
 
