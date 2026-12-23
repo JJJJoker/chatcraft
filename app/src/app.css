@@ -1430,3 +1430,30 @@ small {
   color: #a86a12;
   border-color: #c98a2e;
 }
+
+/* ===== 发现群 ===== */
+.discover-list {
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.discover-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius);
+}
+
+.discover-item b { font-size: 13.5px; }
+.discover-item .hint { margin: 2px 0 0; }
+.discover-item button { flex: none; }
+
+/* 三个操作按钮在窄侧栏里排两行 */
+.sidebar-actions {
+  grid-template-columns: 1fr 1fr;
+}

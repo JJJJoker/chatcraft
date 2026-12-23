@@ -454,6 +454,13 @@ AI 接口与市场
 **界面**
 槽位树 + 模块（见第 5 节）。设置页四个 tab：常规、插件市场、**我的插件**、高级（插件开发文档，含接口表与可复制示例，另有「当前结构」导出实时槽位与模块）。
 
+**会话可见性与建群权限**
+投影会带上「有权限但没加入」的房间——给 everyone 授了 `room.list` 后，目录里所有群都进投影。微信式群聊不该看到自己不在的群，所以 `RoomList` 按 `viewerIsMember === true` 过滤，另给「发现群」入口列出可加入的群让用户主动加入。
+
+建群有两处坑：
+- **分组要挑自己有权限的**。原来直接取 `listRoomGroups()[0]`，撞上没权限的组就报「没有权限」。改成先按 `canCreateRoom !== false` 过滤，全都没权限时给明确文案。
+- **Chatto 建房不自动入房**。create 后必须 `joinRoom`，否则自己都不是成员、发不了言。已内置在 `rooms.create` 里。
+
 **默认浅色主题**
 应用与官网都默认浅色。应用的基色在 `kernel/theme.svelte.ts` 的 `BASE_TOKENS` 与 `app.css` 的 `:root`（两处必须一致），`color-scheme: light`。插件 iframe 的兜底色（`bridge.ts` 的 `UI_BASE_STYLE`）也跟着改，否则未贡献 token 的插件会显示深底。
 

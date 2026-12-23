@@ -82,14 +82,29 @@ export const rooms: Plugin = {
       async create(server: Server, input: CreateRoomInput) {
         const name = input.name.trim();
         if (!name) throw new Error('群名称不能为空');
-        const groupId = input.groupId ?? (await directory(server).listRoomGroups())[0]?.id;
-        if (!groupId) throw new Error('服务器没有可用的房间分组');
+        // 只挑自己真的能建群的分组；直接取第一个会撞上没权限的组。
+        const groups = await directory(server).listRoomGroups();
+        const usable = groups.filter((group) => group.canCreateRoom !== false);
+        const groupId = input.groupId ?? usable[0]?.id;
+        if (!groupId) {
+          throw new Error(
+            groups.length === 0
+              ? '服务器没有可用的房间分组'
+              : '你没有在任意分组里建群的权限，请联系管理员'
+          );
+        }
         const room = await commands(server).createRoom({
           name,
           description: input.description?.trim() || null,
           groupId
         });
         if (!room) throw new Error('创建群失败');
+        // Chatto 建房不自动入房：不 join 的话自己都不是成员，发不了言。
+        try {
+          await commands(server).joinRoom(room.id);
+        } catch (error) {
+          console.warn('[rooms] join after create failed', error);
+        }
         for (const userId of input.memberIds ?? []) {
           try {
             await commands(server).addMember({ roomId: room.id, userId });

@@ -8,9 +8,19 @@
   import { prefOf, roomLabel } from '../kernel/room-prefs.svelte';
   import { roomTitle } from './roomTitle';
 
-  // 账号同步用的自聊房间不算会话，藏起来。
+  /**
+   * 只显示自己真的在里面的会话。
+   *
+   * 投影会带上「有权限但没加入」的房间（例如给了 everyone room.list 权限后，
+   * 目录里的所有群都会出现在投影里）。微信式群聊不该看到自己不在的群，
+   * 所以这里按 viewerIsMember 过滤；想加入的群走「发现群」入口。
+   *
+   * 账号同步用的自聊房间也不算会话。
+   */
   const rooms = $derived(
-    (currentServer()?.roomList.rooms ?? []).filter((room) => room.id !== kernel.sync.roomRef.id)
+    (currentServer()?.roomList.rooms ?? []).filter(
+      (room) => room.id !== kernel.sync.roomRef.id && room.viewerIsMember === true
+    )
   );
   const channels = $derived(rooms.filter((room) => room.type === RoomKind.CHANNEL));
   const directs = $derived(rooms.filter((room) => room.type === RoomKind.DM));

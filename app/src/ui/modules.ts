@@ -10,6 +10,7 @@ import type { Kernel, ModuleDefinition } from '../kernel/index';
 import { ui } from '../kernel/ui.svelte';
 import { currentServer } from '../session.svelte';
 import AddFriendDialog from './AddFriendDialog.svelte';
+import DiscoverRoomsDialog from './DiscoverRoomsDialog.svelte';
 import Composer from './Composer.svelte';
 import ActionButton from './core/ActionButton.svelte';
 import AuthGate from './core/AuthGate.svelte';
@@ -42,6 +43,7 @@ import Settings from './settings/Settings.svelte';
 
 export const DIALOG_ADD_FRIEND = 'core.dialog.add-friend';
 export const DIALOG_NEW_GROUP = 'core.dialog.new-group';
+export const DIALOG_DISCOVER = 'core.dialog.discover';
 export const TAB_ROOMS = 'core.tab.rooms';
 export const TAB_FRIENDS = 'core.tab.friends';
 
@@ -84,6 +86,10 @@ export function registerCoreModules(kernel: Kernel): void {
     order: 10,
     props: { label: '加好友', dialog: DIALOG_ADD_FRIEND, automationId: 'sidebar.add-friend' }
   });
+  add('core.action.discover', 'sidebar.actions', ActionButton, {
+    order: 20,
+    props: { label: '发现群', dialog: DIALOG_DISCOVER, automationId: 'sidebar.discover' }
+  });
 
   // 设置入口与设置页（三个 tab 的内容也是槽位，插件可以往里加）
   add('core.settings-entry', 'sidebar.footer', SettingsEntry);
@@ -119,6 +125,7 @@ export function registerCoreModules(kernel: Kernel): void {
   add('core.search', 'overlay', SearchPanel, { when: () => ui.searchOpen });
   add(DIALOG_ADD_FRIEND, 'overlay', AddFriendDialog, { when: () => ui.dialog === DIALOG_ADD_FRIEND });
   add(DIALOG_NEW_GROUP, 'overlay', NewGroupDialog, { when: () => ui.dialog === DIALOG_NEW_GROUP });
+  add(DIALOG_DISCOVER, 'overlay', DiscoverRoomsDialog, { when: () => ui.dialog === DIALOG_DISCOVER });
 
   // 登录与注册
   add('core.auth.login', 'auth.form', Login, { when: () => ui.authMode === 'login' });
