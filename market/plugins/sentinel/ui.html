@@ -1,9 +1,32 @@
+<style>
+  .e2ee-note {
+    display: grid;
+    gap: 3px;
+    padding: 9px 11px;
+    margin-bottom: 10px;
+    border: 1px solid #c98a2e;
+    border-left-width: 3px;
+    border-radius: 7px;
+    background: color-mix(in srgb, #c98a2e 8%, transparent);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .e2ee-note b { font-size: 12.5px; }
+  .e2ee-note[hidden] { display: none; }
+</style>
+
 <div class="sentinel">
   <div class="head">
     <h3>关键词哨兵</h3>
     <label class="master"><input type="checkbox" id="master" /> 总开关</label>
   </div>
   <p class="muted">监听消息，命中关键词就记日志、弹通知，可选自动回复。逻辑跑在 Worker 里。</p>
+
+  <!-- 加密会话提示：读不到正文时明确说明，而不是让用户以为规则坏了 -->
+  <div class="e2ee-note" id="e2eeNote" hidden>
+    <b>有会话开了端到端加密</b>
+    <span id="e2eeNoteText">哨兵读不到密文正文，关键词规则在那些会话里不生效。</span>
+  </div>
 
   <div class="tabs">
     <button data-view="rules" class="on">规则</button>
@@ -129,6 +152,7 @@
   const CONFIG_KEY = 'config';
   const APPLY_EVENT = 'top.chatcraft.sentinel.apply';
   const HIT_EVENT = 'top.chatcraft.sentinel.hit';
+  const ENCRYPTED_EVENT = 'top.chatcraft.sentinel.encrypted';
 
   const $ = (id) => document.getElementById(id);
   let rules = [];
@@ -345,6 +369,18 @@
     await renderHits();
   });
 
+  function showEncryptedNote(text) {
+    const box = $('e2eeNote');
+    if (!box) return;
+    if (text) $('e2eeNoteText').textContent = text;
+    box.hidden = false;
+    chatcraft.resize(document.body.scrollHeight + 8);
+  }
+
+  chatcraft.events.on(ENCRYPTED_EVENT, (payload) => {
+    showEncryptedNote(payload?.text);
+  });
+
   // 命中时若正在看命中页，实时刷新。
   chatcraft.events.on(HIT_EVENT, () => {
     const hitsPanel = document.querySelector('section[data-panel="hits"]');
@@ -368,6 +404,13 @@
         }
       } catch {
         /* 未授权 rooms.read 时只能选「全部会话」 */
+      }
+      // 之前提示过的加密会话，重新打开面板仍要显示。
+      try {
+        const note = await chatcraft.storage.get('encrypted-note', null);
+        if (note?.text) showEncryptedNote(note.text);
+      } catch {
+        /* 没有记录就不显示 */
       }
       renderRules();
       writeConfig();

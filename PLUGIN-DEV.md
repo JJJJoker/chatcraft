@@ -289,6 +289,7 @@ chatcraft.events.on('com.example.hello.apply', async () => {
 | rooms.visibility | [roomId] | rooms.read |
 | rooms.setVisibility | [roomId, 'public' \| 'private' \| 'secret'] | rooms.manage |
 | messages.history | [roomId, { pages? }] | messages.read |
+| chatcraft.e2eeStatus(roomId?) | 查会话加密状态（元信息） | — |
 
 ```js
 await chatcraft.call('messages.send', [roomId, '你好，这是一条插件发的消息']);
@@ -309,7 +310,24 @@ await chatcraft.call('messages.send', [roomId, '你好，这是一条插件发�
 - 想显示明文要注册渲染器接管 top.chatcraft.e2ee.message，但官方已内置，通常不需要重复做。
 - 不要把加密正文写进自己的存储或发往别处。用户开启加密就是不想让内容离开这两台设备。
 - 依赖明文的功能（关键词匹配、统计、摘要）在加密会话里天然失效，请在界面里明确说明而不是静默出错。
-- 判断某会话是否加密：看消息体里有没有 top.chatcraft.e2ee.message 信封。
+
+用 chatcraft.e2eeStatus(roomId) 主动查状态，不占额外能力。它只回元信息，不给密钥也不给明文。
+
+```js
+const s = await chatcraft.e2eeStatus(roomId);
+// { state: 'absent'|'locked'|'unlocked',
+//   enabled: bool,      该会话是否开了加密
+//   canDecrypt: bool,   本机能否解密
+//   hasPeerKey: bool }  是否已拿到对方公钥
+
+if (s.enabled) {
+  // 明确告诉用户你的功能在这里不生效，别静默跳过
+}
+```
+
+不传 roomId 时返回 { state, enabledRooms }，可用来列出所有已加密的会话。也可以直接看消息体里有没有 top.chatcraft.e2ee.message 信封。
+
+官方插件的适配做法可供参考：哨兵认出加密信封就跳过匹配（拿密文匹配会产生假命中），并写一条提示 + 面板横幅说明原因；投票在加密会话里直接拒绝发起，因为题目与选项需要被统计、会以明文发送；会话中途开启加密后，已有投票卡片会标注「之后的投票收不到了」。风格类插件只改 CSS，不受影响。
 
 群分公开／私密／隐秘三级。私密与隐秘群不出现在 rooms.directory 的结果里——这是服务端按权限过滤的，不是 bug。做「全群统计」类功能时只能覆盖当前用户有权看到的群。
 

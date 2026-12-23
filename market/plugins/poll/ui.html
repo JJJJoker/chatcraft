@@ -249,7 +249,9 @@
 
         const foot = el('div', 'poll-foot');
         const left = el('div', 'muted tiny');
-        if (!state.canVote) {
+        if (state.encryptedAfterStart) {
+          left.textContent = '会话已开启端到端加密，之后的投票收不到了。以上是加密前的结果。';
+        } else if (!state.canVote) {
           left.textContent = state.ended ? '投票已结束，以上为最终结果' : '登录后可参与';
         } else if (state.multi) {
           left.textContent = draft.length ? `已选 ${draft.length} / ${state.maxChoices} 项` : '勾选后点提交';
@@ -450,6 +452,19 @@
         const rooms = await chatcraft.call('rooms.list', []);
         const roomId = context.roomId ?? (rooms && rooms[0] && rooms[0].id);
         if (!roomId) throw new Error('找不到会话，请先打开一个群');
+        // 加密会话里提前拦住，别让用户填完一大张表才被拒。
+        try {
+          const e2ee = await chatcraft.e2eeStatus(roomId);
+          if (e2ee?.enabled) {
+            status.textContent =
+              '当前会话开了端到端加密，不能在这里发起投票（题目与选项需要被统计，会以明文发送）。请切到未加密的群。';
+            submit.disabled = false;
+            grow();
+            return;
+          }
+        } catch {
+          /* 老宿主没这个接口时交给 worker 兜底判断 */
+        }
         const minutes = Number(deadline.value) || 0;
         const maxChoices = mode.value === '0' ? options.length : Number(mode.value);
         await act('create', {

@@ -465,6 +465,14 @@ export class PluginHost {
       this.#audit(pluginId, method, null, true);
       return result;
     }
+    // 查会话加密状态也不需要额外授权：只回元信息，插件据此判断能否工作。
+    // 不给密钥、不给明文，所以不构成新的数据出口。
+    if (method === 'e2ee.status') {
+      const args = isRecord(params) ? params : {};
+      const result = await this.#dispatch(pluginId, plugin, running, method, args);
+      this.#audit(pluginId, method, null, true);
+      return result;
+    }
     // undo 只认本插件自己拿到的句柄，句柄即凭证，不另占能力。
     if (method === 'undo') {
       const running2 = this.#running.get(pluginId);
@@ -703,6 +711,22 @@ export class PluginHost {
           userId: server.viewerId ?? null,
           login: viewer?.login ?? null,
           displayName: viewer?.displayName ?? null
+        };
+      }
+
+      case 'e2ee.status': {
+        // 会话加密状态：插件据此判断自己能不能工作。
+        // 只回「是否加密 / 能否解密」这类元信息，绝不给密钥或明文。
+        const roomId = String(args.roomId ?? '');
+        const { e2ee } = await import('./e2ee.svelte');
+        if (!roomId) {
+          return { state: e2ee.state, enabledRooms: e2ee.enabledRooms() };
+        }
+        return {
+          state: e2ee.state,
+          enabled: e2ee.isEnabled(roomId),
+          canDecrypt: e2ee.isEnabled(roomId) && e2ee.canEncrypt(roomId),
+          hasPeerKey: Boolean(e2ee.peerOf(roomId))
         };
       }
 

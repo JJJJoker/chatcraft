@@ -104,6 +104,21 @@ async function tally(roomId, pollId) {
   }
   if (!poll) return null;
 
+  /**
+   * 会话中途开启加密后，新消息的正文变成密文信封，这里读不到票。
+   * 已发起的投票仍显示历史结果，但要告诉用户「后续投票收不到了」，
+   * 否则票数停住会被当成 bug。
+   */
+  let encryptedAfterStart = false;
+  for (const row of history) {
+    const at = Date.parse(row.at) || 0;
+    if (at <= poll.createdAt) continue;
+    if (String(row.body ?? '').includes('top.chatcraft.e2ee.message')) {
+      encryptedAfterStart = true;
+      break;
+    }
+  }
+
   /** userId → 选项下标数组（最后一次投票覆盖之前的） */
   const ballots = new Map();
   let closedAt = 0;
@@ -164,7 +179,8 @@ async function tally(roomId, pollId) {
     ended: Boolean(closedAt) || expired,
     myChoices,
     isCreator: Boolean(me?.userId && me.userId === poll.creatorId),
-    canVote: Boolean(me?.userId) && !closedAt && !expired
+    canVote: Boolean(me?.userId) && !closedAt && !expired && !encryptedAfterStart,
+    encryptedAfterStart
   };
   cache.set(key, { at: now, value });
   return value;
@@ -249,6 +265,23 @@ chatcraft.events.on(ACTION_EVENT, async (payload) => {
     }
     if (action === 'create') {
       const input = payload.input ?? {};
+      // 加密会话里不能发起投票：题目与选项会以明文信封发出去，
+      // 那等于把用户以为受保护的内容泄露给服务端。直接拒绝并说明原因。
+      const roomId = String(input.roomId ?? '');
+      if (roomId) {
+        try {
+          const status = await chatcraft.e2eeStatus(roomId);
+          if (status?.enabled) {
+            throw new Error(
+              '这个会话开了端到端加密，不能在里面发起投票——投票的题目与选项需要被统计，会以明文发送。请在未加密的群里发起。'
+            );
+          }
+        } catch (error) {
+          // e2eeStatus 本身失败（老宿主没这个接口）时不阻断，
+          // 但上面主动抛的业务错误要原样传出去。
+          if (error instanceof Error && error.message.includes('端到端加密')) throw error;
+        }
+      }
       const pollId = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       const options = (input.options ?? []).map((s) => String(s).trim()).filter(Boolean);
       const envelope = {

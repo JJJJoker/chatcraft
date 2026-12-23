@@ -144,6 +144,11 @@ self.chatcraft = {
     __call('call', { target: 'notifications.notify', args: [title, body, roomId] }),
   /** 当前登录者身份（不需额外授权）。 */
   whoami: () => __call('session.whoami', {}),
+  /**
+   * 查会话的端到端加密状态。只回元信息（是否加密、能否解密），
+   * 不给密钥也不给明文。插件据此判断自己能不能工作。
+   */
+  e2eeStatus: (roomId) => __call('e2ee.status', { roomId: roomId ?? '' }),
   /** 读一段历史消息做聚合（需要 messages.read）。 */
   history: (roomId, options) =>
     __call('call', { target: 'messages.history', args: [roomId, options ?? {}] })
@@ -289,6 +294,11 @@ window.chatcraft = {
     __call('call', { target: 'notifications.notify', args: [title, body, roomId] }),
   /** 当前登录者身份（不需额外授权）。 */
   whoami: () => __call('session.whoami', {}),
+  /**
+   * 查会话的端到端加密状态。只回元信息（是否加密、能否解密），
+   * 不给密钥也不给明文。插件据此判断自己能不能工作。
+   */
+  e2eeStatus: (roomId) => __call('e2ee.status', { roomId: roomId ?? '' }),
   /** 读一段历史消息做聚合（需要 messages.read）。 */
   history: (roomId, options) =>
     __call('call', { target: 'messages.history', args: [roomId, options ?? {}] })

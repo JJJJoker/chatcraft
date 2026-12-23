@@ -21,6 +21,7 @@ const STATS_KEY = 'stats';
 const CONFIG_KEY = 'config';
 const APPLY_EVENT = 'top.chatcraft.sentinel.apply';
 const HIT_EVENT = 'top.chatcraft.sentinel.hit';
+const ENCRYPTED_EVENT = 'top.chatcraft.sentinel.encrypted';
 
 const MAX_HITS = 200;
 /** 自动回复的最小间隔，防止两条互相触发刷屏。 */
@@ -153,11 +154,58 @@ chatcraft.events.on(APPLY_EVENT, async () => {
   await loadAll();
 });
 
+/**
+ * 加密会话里的正文是密文，关键词匹配天然失效。
+ *
+ * 这里不静默跳过——那样用户会以为规则坏了。做法是：
+ * 1. 认出加密信封就跳过匹配（拿密文去匹配只会产生假命中）
+ * 2. 每个会话只提示一次，写进命中日志并弹通知，说明原因
+ */
+const E2EE_MESSAGE_TYPE = 'top.chatcraft.e2ee.message';
+const notifiedRooms = new Set();
+
+function isEncrypted(body) {
+  return body.includes(E2EE_MESSAGE_TYPE);
+}
+
+async function noteEncrypted(roomId) {
+  if (notifiedRooms.has(roomId)) return;
+  notifiedRooms.add(roomId);
+  const text = '这个会话开了端到端加密，哨兵读不到正文，关键词规则在此不生效。';
+  try {
+    await chatcraft.storage.set('encrypted-note', {
+      roomId,
+      at: Date.now(),
+      text
+    });
+  } catch {
+    /* 存储失败不影响提示 */
+  }
+  if (config.notify !== false) {
+    try {
+      await chatcraft.call('notifications.notify', [
+        '哨兵在加密会话里不生效',
+        text,
+        roomId
+      ]);
+    } catch {
+      /* 没有 notify 授权就只记日志 */
+    }
+  }
+  // 广播给面板，让它显示横幅。
+  await chatcraft.events.emit(ENCRYPTED_EVENT, { roomId, text });
+}
+
 // 核心：订阅消息。
 chatcraft.events.on('message.received', async (payload) => {
   if (config.master === false) return;
   const body = String(payload.body ?? '');
   if (!body) return;
+  // 加密正文不参与匹配：拿密文去匹配毫无意义，还会产生假命中。
+  if (isEncrypted(body)) {
+    await noteEncrypted(payload.roomId);
+    return;
+  }
   for (const entry of compiled) {
     const rule = entry.rule;
     if (rule.skipMine !== false && payload.isMine) continue;
