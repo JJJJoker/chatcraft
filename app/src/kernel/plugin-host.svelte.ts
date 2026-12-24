@@ -115,6 +115,13 @@ const RPC_CAPABILITIES: Record<string, CapabilityId> = {
   'automation.register': 'ui.automation',
   'events.on': 'messages.read',
   call: 'messages.send',
+  'calls.state': 'calls',
+  'calls.activeIn': 'calls',
+  'calls.join': 'calls',
+  'calls.leave': 'calls',
+  'calls.setMicrophone': 'calls',
+  'calls.setCamera': 'calls',
+  'calls.setScreenShare': 'calls',
   'storage.get': 'storage',
   'storage.set': 'storage',
   'storage.remove': 'storage'
@@ -779,6 +786,53 @@ export class PluginHost {
       }
       case 'storage.get':
         return this.#data.get(`${pluginId}:${String(args.key ?? '')}`, args.fallback);
+
+      // ---- 音视频通话 ----
+      // 只给状态与操作，不给 LiveKit 的 Room 实例、token 或密钥。
+      // 插件能发起通话、开关设备、读参与者，但拿不到媒体流本身。
+      case 'calls.state': {
+        const { callState } = await import('../plugins/calls.svelte');
+        return {
+          phase: callState.phase,
+          roomId: callState.roomId,
+          microphone: callState.microphone,
+          camera: callState.camera,
+          screenShare: callState.screenShare,
+          encrypted: callState.encrypted,
+          peers: callState.peers.map((peer) => ({ ...peer })),
+          error: callState.error
+        };
+      }
+      case 'calls.activeIn': {
+        const service = this.#kernel.services.resolve('calls') as {
+          activeIn(server: unknown, roomId: string): boolean;
+        };
+        const server = (this.#kernel.services.resolve('transport') as { server: unknown }).server;
+        return service.activeIn(server, String(args.roomId ?? ''));
+      }
+      case 'calls.join':
+      case 'calls.leave':
+      case 'calls.setMicrophone':
+      case 'calls.setCamera':
+      case 'calls.setScreenShare': {
+        const service = this.#kernel.services.resolve('calls') as Record<string, (...a: unknown[]) => unknown>;
+        const action = method.slice('calls.'.length);
+        if (action === 'join') {
+          const server = (this.#kernel.services.resolve('transport') as { server: unknown }).server;
+          await service.join(server, String(args.roomId ?? ''), {
+            audioOnly: args.audioOnly === true
+          });
+          return true;
+        }
+        if (action === 'leave') {
+          await service.leave();
+          return true;
+        }
+        const setter = `set${action.charAt(0).toUpperCase()}${action.slice(1)}`;
+        await service[setter](args.on === true);
+        return true;
+      }
+      case 'storage.set':
       case 'storage.set':
         this.#data.set(`${pluginId}:${String(args.key ?? '')}`, args.value);
         this.#onChange?.();

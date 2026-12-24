@@ -113,6 +113,15 @@ self.chatcraft = {
     }
   },
   call: (target, args) => __call('call', { target, args }),
+  calls: {
+    state: () => __call('calls.state', {}),
+    activeIn: (roomId) => __call('calls.activeIn', { roomId }),
+    join: (roomId, options) => __call('calls.join', { roomId, audioOnly: Boolean(options?.audioOnly) }),
+    leave: () => __call('calls.leave', {}),
+    setMicrophone: (on) => __call('calls.setMicrophone', { on: Boolean(on) }),
+    setCamera: (on) => __call('calls.setCamera', { on: Boolean(on) }),
+    setScreenShare: (on) => __call('calls.setScreenShare', { on: Boolean(on) })
+  },
   storage: {
     get: (key, fallback) => __call('storage.get', { key, fallback }),
     set: (key, value) => __call('storage.set', { key, value }),
@@ -263,6 +272,15 @@ window.chatcraft = {
     }
   },
   call: (target, args) => __call('call', { target, args }),
+  calls: {
+    state: () => __call('calls.state', {}),
+    activeIn: (roomId) => __call('calls.activeIn', { roomId }),
+    join: (roomId, options) => __call('calls.join', { roomId, audioOnly: Boolean(options?.audioOnly) }),
+    leave: () => __call('calls.leave', {}),
+    setMicrophone: (on) => __call('calls.setMicrophone', { on: Boolean(on) }),
+    setCamera: (on) => __call('calls.setCamera', { on: Boolean(on) }),
+    setScreenShare: (on) => __call('calls.setScreenShare', { on: Boolean(on) })
+  },
   storage: {
     get: (key, fallback) => __call('storage.get', { key, fallback }),
     set: (key, value) => __call('storage.set', { key, value }),

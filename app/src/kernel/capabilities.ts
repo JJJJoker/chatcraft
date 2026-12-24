@@ -19,6 +19,7 @@ export type CapabilityId =
   | 'contacts.read'
   | 'storage'
   | 'notify'
+  | 'calls'
   | 'localdata';
 
 export type CapabilityInfo = {
@@ -52,6 +53,11 @@ export const CAPABILITIES: Record<CapabilityId, CapabilityInfo> = {
     label: '注册自动化节点',
     description: '把自己的界面部件暴露给自动化与 AI',
     risk: 'low'
+  },
+  calls: {
+    label: '音视频通话',
+    description: '发起/加入通话、开关麦克风摄像头、读参与者状态。能听到看到通话内容',
+    risk: 'high'
   },
   'messages.read': {
     label: '读取消息',

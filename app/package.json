@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@chatto/client": "^0.6.1",
+    "livekit-client": "^2.26.3",
     "svelte": "^5.63.0"
   },
   "devDependencies": {

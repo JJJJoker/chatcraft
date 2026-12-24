@@ -2189,3 +2189,95 @@ textarea.mono {
 /* 上传表单的 id 预检反馈 */
 .field .hint.ok { color: var(--cc-ok, #2e9e5b); }
 .field .hint.bad { color: var(--cc-danger, #d4483b); }
+
+/* ===== 音视频通话 ===== */
+.call-invite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--cc-border);
+  flex-wrap: wrap;
+}
+
+.call-bar {
+  display: grid;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--cc-border);
+  background: color-mix(in srgb, var(--cc-accent) 5%, var(--cc-panel));
+}
+
+.call-status {
+  gap: 8px;
+  align-items: center;
+}
+
+.call-status .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cc-muted);
+  flex: none;
+}
+
+.call-status .dot.live {
+  background: #2e9e5b;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #2e9e5b 22%, transparent);
+}
+
+.call-controls {
+  gap: 6px;
+}
+
+.call-controls button.off {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.call-peers {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.call-peer {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px;
+  min-width: 92px;
+  border: 1px solid var(--cc-border);
+  border-radius: 10px;
+  background: var(--cc-panel);
+  position: relative;
+}
+
+.call-peer.speaking {
+  border-color: #2e9e5b;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #2e9e5b 18%, transparent);
+}
+
+.call-peer video {
+  width: 120px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #000;
+}
+
+.call-peer .peer-name {
+  font-size: 11px;
+  color: var(--cc-muted);
+  font-family: var(--cc-mono, ui-monospace, monospace);
+}
+
+.call-peer .peer-muted {
+  font-size: 10px;
+  color: var(--cc-danger, #d4483b);
+}
+
+/* 远端音频元素不需要可见 */
+.call-peer audio {
+  display: none;
+}

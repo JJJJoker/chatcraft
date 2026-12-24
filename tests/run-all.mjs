@@ -41,6 +41,7 @@ const SUITES = [
   'updates',
   'sentinel',
   'poll',
+  'calls',
   'client',
   'site',
   'system-rooms',

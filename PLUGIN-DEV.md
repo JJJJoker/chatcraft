@@ -61,6 +61,7 @@ manifest.permissions 里申请的能力，启用前由你逐项授权。没有�
 | ui.renderers | 自定义消息呈现 | 中 |
 | ui.theme | 贡献或修改主题变量 | 低 |
 | ui.automation | 注册自动化节点 | 低 |
+| calls | 发起/加入音视频通话、开关设备、读参与者状态 | 高 |
 | messages.read | 订阅消息事件、读取会话 | 高 |
 | messages.send | 发送消息、发起私聊 | 高 |
 | rooms.read | 订阅房间事件、读取会话与成员 | 中 |
@@ -224,6 +225,41 @@ await chatcraft.notify('标题', '正文', roomId);
 - 只申请真正需要的权限——安装者会看到完整清单。
 
 评分与评论：任何登录用户可打 1~5 星、写评论（2~500 字）。一人一分，改了覆盖旧分而不累加。评论只能删自己的。安装计数按账号去重。
+
+## 音视频通话
+
+内核负责通话的建立、设备开关与参与者状态。你只管调接口和呈现，不用关心媒体怎么传。
+
+需要 calls 能力（高风险：能听到看到通话内容）。未授权时逐次拒绝。
+
+```js
+// 读当前通话状态
+const s = await chatcraft.calls.state();
+// { phase: 'idle'|'connecting'|'connected'|'failed',
+//   roomId, microphone, camera, screenShare, encrypted,
+//   peers: [{ userId, speaking, microphone, camera, screenShare }], error }
+
+// 该房间是否有人在通话
+const busy = await chatcraft.calls.activeIn(roomId);
+
+// 发起 / 加入（audioOnly 只开麦不开摄像头）
+await chatcraft.calls.join(roomId, { audioOnly: true });
+
+// 开关设备
+await chatcraft.calls.setMicrophone(false);
+await chatcraft.calls.setCamera(true);
+await chatcraft.calls.setScreenShare(true);
+
+await chatcraft.calls.leave();
+```
+
+- 拿不到媒体流本身、连接实例、票据或密钥——只给状态与操作。
+- 通话默认端到端加密：密钥由服务端下发，媒体在本地加密后才上行，中转服务只看得到密文。state.encrypted 如实反映是否真的开了。
+- 浏览器不支持 insertable streams 时会降级为不加密，encrypted=false，UI 必须标出来而不是假装安全。
+- 想换通话界面就 replaces 掉 core.callbar；想做通话字幕、录音提示、来电铃声都可以包装 calls.* 方法。
+- 事件：calls.joined / calls.left。参与者的静音与摄像头变化通过 state.peers 反映。
+
+部署前提：服务端要开启音视频支持，具体步骤见仓库 deploy/LIVEKIT.md。前端自动获取媒体地址，不需要你配置。若服务端没开启，join 会返回明确错误而不是静默失败。
 
 ## 消息呈现、主题与存储
 

@@ -575,6 +575,17 @@ Chatto 的 `AdminPermissionService` 用 `room.manage` 鉴权。原来的 `grant-
 
 **邀请链接**：`#/join/<roomId>`，由 `JoinByLink.svelte` 常驻处理。已是成员直接打开；不是成员弹确认框，隐秘群会提示「只能由成员邀请」。
 
+**音视频通话（calls）**
+分工明确：**信令与鉴权归 Chatto**（JoinCall / CreateCallToken / LeaveCall / activeCalls 投影），**媒体传输归 LiveKit SFU**。内核 `plugins/calls.svelte.ts` 只做三件事：拿票、建连、把轨道与参与者暴露成脱敏状态。
+
+为什么不自研裸 WebRTC：Chatto 已内置完整通话体系（含 call.* 权限与通话 E2EE 密钥下发），自研 P2P 会与它并行两套信令，且三人以上就要自己解决转发。代价是多一个 LiveKit 服务要部署，前端多一个 `livekit-client` 依赖（破了「只两个运行时依赖」，这是有意识的取舍）。
+
+**媒体 E2EE**：`CreateCallToken` 一并返回 `e2eeKey`，交给 LiveKit 的 KeyProvider，帧在本地加密后上行，SFU 只转密文。浏览器不支持 insertable streams 时降级为不加密，`state.encrypted=false`，UI 显示「未加密」——**不假装安全**。
+
+**插件接口**：`calls` 能力（高风险）。给状态与操作，**不给** LiveKit Room 实例、token、密钥或媒体流。`core.callbar` 是默认模块，可被 replaces。
+
+**地址不硬编码**：前端从 `/chatcraft-api/config` 读 `livekitUrl`，网关按环境变量下发。https 页面必须 wss，否则混合内容被拦。
+
 **系统会话单独分区（可折叠）**
 新用户一进来看到两个陌生会话会困惑。两个来源：Chatto 的 **universal 群**（`announcements`，服务端自动拉所有人）与注册入口默认加的 `general`。
 

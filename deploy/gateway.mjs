@@ -100,6 +100,18 @@ const server = http.createServer(async (req, res) => {
   // 群权限代理：服务端校验成员身份后，代为设置房间级权限。
   if (await handleRoomPermission(req, res, pathname)) return;
 
+  // 客户端运行时配置：目前只有 LiveKit 的 WebSocket 地址。
+  // 前端不硬编码媒体服务地址，换部署只改环境变量。
+  if (pathname === '/chatcraft-api/config') {
+    const livekitUrl = process.env.CHATCRAFT_LIVEKIT_PUBLIC_URL ?? '';
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
+    });
+    res.end(JSON.stringify({ livekitUrl, callsEnabled: Boolean(livekitUrl) }));
+    return;
+  }
+
   // 插件市场：社区端点（上传/评分/评论/统计）优先，其余落回官方只读服务。
   if (await handleCommunity(req, res, pathname, { buildIndex, packageById })) return;
   if (handleMarket(req, res, pathname)) return;

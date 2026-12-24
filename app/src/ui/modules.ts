@@ -10,6 +10,7 @@ import type { Kernel, ModuleDefinition } from '../kernel/index';
 import { ui } from '../kernel/ui.svelte';
 import { currentServer } from '../session.svelte';
 import AddFriendDialog from './AddFriendDialog.svelte';
+import CallBar from './CallBar.svelte';
 import DiscoverRoomsDialog from './DiscoverRoomsDialog.svelte';
 import JoinByLink from './JoinByLink.svelte';
 import Toast from './Toast.svelte';
@@ -115,6 +116,7 @@ export function registerCoreModules(kernel: Kernel): void {
   add('core.room', 'main', RoomView);
   // 窄屏返回（宽屏由 CSS 隐藏）
   add('core.mobile-back', 'room.header', MobileBack, { order: -10 });
+  add('core.callbar', 'room.body', CallBar, { order: -20 });
   add('core.room-title', 'room.header', RoomTitle);
   add('core.search-toggle', 'room.header', SearchToggle, { order: 20 });
   add('core.room-manage-toggle', 'room.header', RoomManageToggle, {
