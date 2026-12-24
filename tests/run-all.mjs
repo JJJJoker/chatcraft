@@ -35,6 +35,7 @@ const SUITES = [
   'market',
   'market-community',
   'market-upload-ui',
+  'market-open-upload',
   'sync',
   'contacts-sync',
   'updates',

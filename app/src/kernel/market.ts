@@ -198,3 +198,35 @@ export async function withdrawPlugin(pluginId: string): Promise<void> {
 export function shotUrl(relative: string): string {
   return `${marketBase()}${relative}`;
 }
+
+
+/** id 可用性预检结果。 */
+export type IdCheck = {
+  available: boolean;
+  reason?: string;
+  owner?: string;
+  ownedByYou?: boolean;
+  currentVersion?: string;
+};
+
+/** 上传前先查 id 能不能用，避免填完一大张表才被拒。 */
+export async function checkPluginId(id: string): Promise<IdCheck> {
+  const trimmed = id.trim();
+  if (!trimmed) return { available: false, reason: '请填写插件 id' };
+  try {
+    let token = '';
+    try {
+      token = await bearer();
+    } catch {
+      // 未登录也能查格式与占用，只是分不清是不是自己的。
+    }
+    const response = await fetch(
+      `${marketBase()}/market/check-id?id=${encodeURIComponent(trimmed)}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    );
+    if (!response.ok) return { available: false, reason: `检查失败（${response.status}）` };
+    return (await response.json()) as IdCheck;
+  } catch (error) {
+    return { available: false, reason: error instanceof Error ? error.message : String(error) };
+  }
+}

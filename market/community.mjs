@@ -301,6 +301,43 @@ export async function handleCommunity(req, res, pathname, helpers) {
       return true;
     }
 
+    // ---- id 可用性预检（上传前就能知道，不用等提交被拒）----
+    if (pathname === '/market/check-id') {
+      const url = new URL(req.url, 'http://localhost');
+      const id = String(url.searchParams.get('id') ?? '').trim();
+      if (!ID_RE.test(id)) {
+        send(200, { available: false, reason: '格式不对：要用反向域名，例如 com.yourname.plugin' });
+        return true;
+      }
+      if (id.startsWith('top.chatcraft.')) {
+        send(200, { available: false, reason: 'top.chatcraft.* 是官方保留命名空间' });
+        return true;
+      }
+      const officialIds = new Set(buildIndex().plugins.map((entry) => entry.id));
+      if (officialIds.has(id)) {
+        send(200, { available: false, reason: '这个 id 已被官方插件占用' });
+        return true;
+      }
+      const db = readDb();
+      const existing = db.plugins[id];
+      if (!existing) {
+        send(200, { available: true });
+        return true;
+      }
+      // 自己的 id 可以更新，别人的不行。
+      const me = token ? await identify(token) : null;
+      if (me && existing.publisherId === me.userId) {
+        send(200, { available: true, ownedByYou: true, currentVersion: existing.manifest.version });
+        return true;
+      }
+      send(200, {
+        available: false,
+        reason: '已被其他作者占用，换一个带你自己名字的 id',
+        owner: existing.publisherName
+      });
+      return true;
+    }
+
     // ---- 详情 ----
     const detailMatch = pathname.match(/^\/market\/detail\/(.+)$/);
     if (detailMatch) {
@@ -370,7 +407,13 @@ export async function handleCommunity(req, res, pathname, helpers) {
       const existing = db.plugins[id];
       // 只有原作者能更新自己的插件。
       if (existing && existing.publisherId !== me.userId) {
-        send(403, { error: '这个 id 已由别人发布，换一个 id' });
+        // 常见原因：照着文档示例用了 com.example.* 之类的通用 id。
+        // 文案要说清怎么办，别让人以为市场不开放。
+        send(403, {
+          error: `id「${id}」已被其他作者占用。换成带你自己名字的唯一 id，例如 com.yourname.${id.split('.').pop()}。市场对所有登录用户开放，只是同一个 id 只能由原作者更新。`,
+          code: 'ID_TAKEN',
+          suggestedId: `${id.split('.').slice(0, -1).join('.')}.${me.login}`.replace(/^com\.example\./, `com.${me.login}.`)
+        });
         return true;
       }
       ensureDirs();

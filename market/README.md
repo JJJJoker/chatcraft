@@ -140,6 +140,34 @@ market/
 - 代码 ≤256 KB，截图 ≤4 张且单张 ≤900 KB
 - 服务端只存储与分发，不执行任何用户代码
 
+## 谁都能上传
+
+**任何登录用户都能发布插件**，不需要审核、白名单或联系维护者。非官方插件在卡片与详情页都带 `@作者名` 标签，并标注「社区」「未经审核」。
+
+### id 必须唯一，别照抄示例
+
+上传返回 **403 `ID_TAKEN`** 的唯一原因是：**这个 id 已被其他作者占用**。
+
+最常见的踩坑是照抄文档里的 `com.example.*`——多个作者用同一个示例 id 就会撞车。换成带你自己名字的：
+
+```
+com.yourname.coolplugin     ✅
+com.example.cool            ❌ 大概率已被占用
+top.chatcraft.myplugin      ❌ 官方保留命名空间（400）
+```
+
+同一个 id 只有原作者能更新，这是防止冒名顶替。想发新插件就换新 id。
+
+### 上传前预检
+
+```
+GET /market/check-id?id=com.yourname.coolplugin
+```
+
+返回 `{available: true}`，或 `{available: false, reason: '...'}`。带上自己的 token 时，自己的 id 会返回 `{available: true, ownedByYou: true, currentVersion: '1.0.0'}`。
+
+上传表单里边填边查，被占用会显示原因并禁用提交，不用等填完整张表才被拒。
+
 ## 设置面板放哪
 
 官方插件的设置面板都挂在 `plugin.settings`，出现在「设置 → 插件 → 点开该插件」里，**不占侧边栏一级 tab**。

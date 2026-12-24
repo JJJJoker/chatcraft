@@ -185,10 +185,12 @@
       {:else}
         <span class="tag warn">社区</span>
       {/if}
+      {#if !entry.official}
+        <span class="tag author" title={`由 ${entry.author} 上传，未经官方审核`}>@{entry.author}</span>
+      {/if}
       {#if installed}<span class="tag">已安装</span>{/if}
       <Stars value={detail?.rating.average ?? entry.rating.average} count={detail?.rating.count ?? entry.rating.count} />
       <span class="hint">{detail?.installs ?? entry.installs} 次安装</span>
-      <span class="hint">作者 {entry.author}</span>
       {#if entry.updatedAt}<span class="hint">更新于 {fmtDate(entry.updatedAt)}</span>{/if}
     </div>
 

@@ -1,7 +1,7 @@
 <!-- 上传社区插件：名称、说明、版本、分类、标签、代码、截图。 -->
 <script lang="ts">
   import { CAPABILITIES, type CapabilityId } from '../../kernel/capabilities';
-  import { uploadPlugin, type MarketCategory } from '../../kernel/market';
+  import { uploadPlugin, checkPluginId, type IdCheck, type MarketCategory } from '../../kernel/market';
   import { toast } from '../../kernel/ui.svelte';
   import { ccNode } from '../automation';
 
@@ -25,6 +25,30 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
   let fileInput: HTMLInputElement | undefined = $state();
+  let idCheck = $state<IdCheck | null>(null);
+  let checking = $state(false);
+
+  // id 一变就预检，别让人填完整张表才被拒。防抖 400ms。
+  $effect(() => {
+    const value = id.trim();
+    if (!value) {
+      idCheck = null;
+      return;
+    }
+    checking = true;
+    const timer = setTimeout(async () => {
+      const result = await checkPluginId(value);
+      // 期间用户又改了就不再覆盖
+      if (id.trim() === value) {
+        idCheck = result;
+        checking = false;
+      }
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      checking = false;
+    };
+  });
 
   const caps = Object.entries(CAPABILITIES) as [CapabilityId, (typeof CAPABILITIES)[CapabilityId]][];
 
@@ -138,7 +162,8 @@
       <button class="ghost" onclick={onclose}>关闭</button>
     </div>
     <p class="hint">
-      发布到社区市场，标记为「社区」而非官方。同一个 id 只有你能更新。
+      <strong>任何登录用户都能发布</strong>，不需要审核或白名单。你的插件会标为「社区」并带上你的作者名。
+      同一个 id 只有你能更新——所以用带你自己名字的 id，别照抄文档里的 <code>com.example.*</code>，那会和别人撞车。
     </p>
 
     <div class="grid2">
@@ -159,6 +184,17 @@
             }
           })}
         />
+        {#if checking}
+          <span class="hint">检查中…</span>
+        {:else if idCheck?.available}
+          <span class="hint ok">
+            {idCheck.ownedByYou ? `可用（你的插件，当前 ${idCheck.currentVersion}）` : '这个 id 可用'}
+          </span>
+        {:else if idCheck}
+          <span class="hint bad">{idCheck.reason}</span>
+        {:else}
+          <span class="hint">用带你自己名字的 id，别用 com.example.* —— 那会和别人撞车。</span>
+        {/if}
       </label>
       <label class="field">
         版本号
@@ -331,7 +367,7 @@
       <button
         class="primary"
         onclick={submit}
-        disabled={busy || !id.trim() || !name.trim() || description.trim().length < 10 || shots.length === 0}
+        disabled={busy || checking || idCheck?.available === false || !id.trim() || !name.trim() || description.trim().length < 10 || shots.length === 0}
         {@attach ccNode({
           id: 'upload.submit',
           role: 'button',

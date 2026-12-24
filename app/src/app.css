@@ -2175,3 +2175,17 @@ textarea.mono {
 .system-rooms .room-item:hover {
   opacity: 1;
 }
+
+
+/* ===== 市场作者标签：非官方一律标出谁做的 ===== */
+.tag.author {
+  font-family: var(--cc-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--cc-muted);
+  background: color-mix(in srgb, var(--cc-text) 5%, transparent);
+  border-color: transparent;
+}
+
+/* 上传表单的 id 预检反馈 */
+.field .hint.ok { color: var(--cc-ok, #2e9e5b); }
+.field .hint.bad { color: var(--cc-danger, #d4483b); }

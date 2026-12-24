@@ -152,7 +152,7 @@
   </div>
 
   <p class="hint">
-    下载后先核对 sha256 再安装。<strong>官方</strong>插件由项目维护；<strong>社区</strong>插件由用户上传、未经审核，安装前请看清权限清单。
+    下载后先核对 sha256 再安装。<strong>官方</strong>插件由项目维护；<strong>社区</strong>插件<strong>任何登录用户都能上传</strong>，卡片上标出作者名，未经审核——安装前请看清权限清单。
   </p>
 
   <!-- 搜索与筛选 -->
@@ -263,6 +263,10 @@
               <span class="tag on">官方</span>
             {:else}
               <span class="tag warn">社区</span>
+              <!-- 非官方一律标出作者：谁做的要一眼看到 -->
+              <span class="tag author" title={`由 ${entry.author} 上传，未经官方审核`}>
+                @{entry.author}
+              </span>
             {/if}
             {#if installed}<span class="tag">已安装</span>{/if}
           </div>

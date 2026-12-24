@@ -136,7 +136,7 @@ export const PLUGIN_DEV_DOC: DocSection[] = [
         kind: 'code',
         code: `// worker：新增一个 tab
 chatcraft.modules.register({
-  id: 'com.example.hello.tab',   // 必须以插件 id 开头
+  id: 'com.example.hello.tab',   // 必须以插件 id 开头；发布时把 com.example 换成你自己的名字
   slot: 'sidebar.tab',
   title: '你好',
   order: 30
@@ -320,7 +320,19 @@ await chatcraft.notify('标题', '正文', roomId);`
       },
       {
         kind: 'text',
-        text: '发布你自己的插件：点市场页右上「上传插件」填表提交，不需要联系维护者。'
+        text: '发布你自己的插件：点市场页右上「上传插件」填表提交。任何登录用户都能发，不需要审核、白名单或联系维护者。你的插件会标为「社区」并在卡片上显示你的作者名。'
+      },
+      {
+        kind: 'text',
+        text: '【重要】id 必须全局唯一，而且别照抄本文档的示例 id。文中为了讲解统一写 com.example.*，如果你直接用这个名字上传，会和别人撞车并收到 403「id 已被其他作者占用」。换成带你自己名字的，例如 com.yourname.coolplugin。'
+      },
+      {
+        kind: 'text',
+        text: '上传表单里边填边查 id 可用性：可用显示绿色提示，被占用显示原因并禁用提交，不用等填完整张表。也可以直接调 GET /market/check-id?id=... 预检（自己的 id 会返回 ownedByYou，表示可以更新）。'
+      },
+      {
+        kind: 'text',
+        text: '同一个 id 只有原作者能更新——这是有意的，防止别人冒名顶替你的插件。想发新插件就换个新 id。'
       },
       {
         kind: 'table',
