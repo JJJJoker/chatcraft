@@ -42,6 +42,17 @@ npx tauri build
 - 客户端默认连 `https://yuntan.tth-test.top`；要连自己的服务改 `app/src/ui/serverUrl.ts` 的 `PUBLIC_SERVER`，或登录时手填服务器地址。
 - 路径校验有 7 个 Rust 单元测试：`cd app/src-tauri && cargo test --lib`。
 
+## 音视频通话
+
+客户端与网页版用的是同一份通话实现，能力一致。差别在设备权限：
+
+- **网页版**：每次通话浏览器会问麦克风/摄像头权限，可以在地址栏左侧的图标里改。
+- **macOS 客户端**：首次通话要在「系统设置 → 隐私与安全性 → 麦克风 / 摄像头」里给 ChatCraft 授权。自己构建的包没签名，系统可能每次重建后重新询问。
+
+屏幕共享在 macOS 上还需要「屏幕录制」权限。
+
+服务端要配好 LiveKit 才能通话，见 [deploy/LIVEKIT.md](deploy/LIVEKIT.md)。
+
 ## 能力对比
 
 | 能力 | 网页版 | 客户端 |

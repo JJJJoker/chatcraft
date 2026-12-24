@@ -179,7 +179,13 @@ Hero 区的动图演示了核心机制：**同一条消息在三种客户端呈�
 
 **插件可接管**：`calls` 能力（高风险）开放发起/加入/开关设备/读参与者状态，但拿不到媒体流本身、token 或密钥。想换通话界面就 `replaces` 掉 `core.callbar`；做通话字幕、录音提示、来电铃声都可以包装 `calls.*`。
 
-**部署前提**：要额外跑一个 LiveKit 服务器，见 [deploy/LIVEKIT.md](deploy/LIVEKIT.md)。公网 https 页面必须用 `wss://`，否则浏览器按混合内容拦掉——**当前线上演示未配 wss 反代，所以公网点通话会提示需要配置**。本机 http 下可完整使用。
+**线上已可用**：<https://yuntan.tth-test.top/chatcraft/app/> 里直接就能打电话，端到端加密开着。
+
+**自建要额外跑一个 LiveKit 服务器**，见 [deploy/LIVEKIT.md](deploy/LIVEKIT.md)。三个要点：
+
+- **LiveKit 必须在公网**：媒体走 UDP，SSH 隧道只转 TCP，藏在本机靠隧道暴露行不通。
+- **公网 https 必须 wss**：`ws://` 会被浏览器按混合内容拦掉。
+- **媒体端口要放行**：UDP 50000-50200 与 TCP 7881，云安全组和服务器防火墙两处都要开。信令通了不代表能通话。
 
 ---
 
@@ -559,11 +565,16 @@ docs/screenshots/     本文档用到的截图
 - **传输层只有一套实现**（Chatto）。可替换是设计目标，但还没有第二个适配器来证明它。
 - **AI 只到页面内语义树**。外部 MCP 接入、自带 Key 助手、AI 生成插件流程都还在设计阶段。
 - **在线试用依赖本机服务与 SSH 隧道**，不是高可用部署。要稳定自建请按 deploy/README.md 自己起服务。
-- **音视频需要额外的 LiveKit 服务器**，且公网 https 下必须配 wss 反代与 UDP 端口放行。线上演示未配，通话目前只在本机 http 下可用。没配 TURN，复杂 NAT 可能连不通。
+- **音视频需要额外的 LiveKit 服务器**（线上已配好可用）。自建时公网 https 下必须配 wss 反代与 UDP 端口放行。
+- **通话没配 TURN**，对称 NAT 或严格企业防火墙下可能连不通。
+- **通话不录制不落盘**。想做录音要自己写插件，且必须明确告知参与者。
+- **LiveKit 是单节点**，多人大会话需要多节点 + Redis。
 
 ## 技术栈
 
-运行时只依赖两个包：`@chatto/client` 和 `svelte`。
+运行时三个包：`@chatto/client`、`svelte`、`livekit-client`。
+
+前两个是基础。`livekit-client` 只为音视频通话，**动态 import——不通话就不加载**。加它是接 LiveKit SFU 的代价，换来了多人稳定与现成的通话 E2EE，比自己写 P2P 信令划算。
 
 - 前端：Svelte 5（runes）+ TypeScript + Vite
 - 桌面：Tauri 2（notification / dialog / autostart / single-instance）

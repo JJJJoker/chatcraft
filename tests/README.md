@@ -42,8 +42,13 @@ node run-all.mjs security security-p0
 | Chrome | 标准安装位置；可用 `CHROME_PATH` 覆盖 |
 | 账号 | `alice` / `bob` 存在，密码 `ChatCraft!2026#dev` |
 | Python | 生成测试图片用（PIL）；路径见脚本内 |
+| LiveKit | 跑 calls 套件需要，见 `deploy/LIVEKIT.md`。公网 https 下还需 wss 反代与媒体端口放行 |
 
-每套脚本自己建临时账号、结束时清理，互不干扰。清理脚本**只删自己创建的**（白名单前缀匹配），不碰真实账号与群。
+每套脚本自己建临时账号、结束时清理，互不干扰。
+
+`calls.mjs` 用 Chrome 的 `--use-fake-device-for-media-stream` 与 `--use-fake-ui-for-media-stream`：无头环境没有真麦克风摄像头，但要验证轨道确实建立、媒体确实流通。它默认打本机网关，测公网时传 `CC_URL`。
+
+清理脚本**只删自己创建的**（白名单前缀匹配），不碰真实账号与群。
 
 ## 套件清单
 
@@ -60,6 +65,7 @@ node run-all.mjs security security-p0
 | rooms-visibility / visibility | 会话可见性、三级群权限 |
 | **security / security-p0** | **越权防护：群管理权边界、换包授权复核** |
 | e2ee / e2ee-devices / e2ee-adapt | 加密收发、跨设备恢复、已有插件适配 |
+| **calls** | **音视频：真接通、双向媒体轨、静音同步、插件能力与授权** |
 
 ## 安全回归门槛
 

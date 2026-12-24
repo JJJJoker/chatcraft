@@ -184,6 +184,22 @@ chatcraft.modules.register({ id: 'com.you.x.view', slot: 'sidebar.tab', title: '
 
 老写法（`sidebar.tab` 不带 `topLevel`）会被自动归到 plugin.settings，不会挤占侧边栏。
 
+## 音视频相关插件
+
+内核提供 `calls` 能力（**高风险**：能听到看到通话内容）。可以做来电铃声、通话字幕、录音提示、会议计时，或直接换掉整个通话界面。
+
+```js
+const s = await chatcraft.calls.state();   // 状态与参与者
+await chatcraft.calls.join(roomId, { audioOnly: true });
+await chatcraft.calls.setMicrophone(false);
+```
+
+**拿不到**媒体流本身、连接实例、票据或密钥——只有状态与操作。想换界面就 `replaces` 掉 `core.callbar`。
+
+做录音类插件请**明确告知参与者**，别偷偷录。
+
+官方七个示例插件都不申请 calls；通话界面由内置模块 `core.callbar` 提供。
+
 ## 加密会话下的行为
 
 私聊开启端到端加密后，插件读到的正文是密文。用 `chatcraft.e2eeStatus(roomId)` 查状态（不占额外能力，只回元信息）。

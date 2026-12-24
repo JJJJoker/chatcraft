@@ -289,6 +289,17 @@
           <li>Rust 单元测试覆盖</li>
         </ul>
       </article>
+
+      <article class="feature">
+        <span class="tagline">音视频通话</span>
+        <h3>群里直接打电话</h3>
+        <p>麦克风、摄像头、屏幕共享。媒体端到端加密——帧在本地加密后才上行，中转服务只看得到密文。线上试用已开通，进去就能打。</p>
+        <ul class="ticks">
+          <li>浏览器不支持加密时如实标「未加密」，不假装安全</li>
+          <li>插件可换掉整个通话界面，或做字幕与录音提示</li>
+          <li>插件拿不到媒体流、票据与密钥，只有状态与操作</li>
+        </ul>
+      </article>
     </div>
   </div>
 </section>
@@ -531,6 +542,10 @@
         <figcaption><b>端到端加密</b>私聊正文只有双方能读，服务器只存密文</figcaption>
       </figure>
       <figure class="shot">
+        <img src="assets/call.png" alt="音视频通话" loading="lazy" />
+        <figcaption><b>音视频通话</b>麦克风、摄像头、屏幕共享；媒体端到端加密</figcaption>
+      </figure>
+      <figure class="shot">
         <img src="assets/market-reviews.png" alt="插件评分与评论" loading="lazy" />
         <figcaption><b>社区市场</b>五星评分、分布条、评论；用户上传自己的插件</figcaption>
       </figure>
@@ -580,7 +595,7 @@
         <h3>自己部署</h3>
         <p>后端用 Chatto 官方 server，前端一份静态文件。文档里有完整配置要点。</p>
         <a class="ghost full" href="https://github.com/JJJJoker/chatcraft#快速开始" target="_blank" rel="noreferrer">部署文档</a>
-        <p class="hint">运行时只依赖两个 npm 包。</p>
+        <p class="hint">运行时三个 npm 包，其中媒体栈按需加载——不通话就不下载。</p>
       </article>
       <article class="start-card">
         <h3>写个插件</h3>
@@ -621,6 +636,7 @@ chatcraft.modules.register({
       <li><b>社区插件未经审核</b>由用户上传，安装前请看清权限清单；代码在客户端沙箱里运行。</li>
       <li><b>sha256 不是发布者签名</b>能挡内容被换掉，不能证明谁发布的；签名与撤销机制未做。</li>
       <li><b>传输层只有一套实现</b>可替换是设计目标，尚无第二个适配器验证。</li>
+      <li><b>通话没配 TURN</b>对称 NAT 或严格企业防火墙下可能连不通；不录制不落盘；LiveKit 单节点，大会话需多节点。</li>
       <li><b>E2EE 没有前向保密</b>每会话一把固定密钥；公钥经服务端分发，须核对安全码排除中间人。</li>
       <li><b>AI 能力只到语义树</b>外部 Agent 经 MCP 接入、自带 Key 群助手、AI 生成插件都还在设计阶段。</li>
     </ul>

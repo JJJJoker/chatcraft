@@ -2,13 +2,15 @@
 
 **现状：已上线** <https://yuntan.tth-test.top/chatcraft/>
 
-服务全部跑在本机，远程服务器只做公网入口。
+大部分服务跑在本机，远程服务器做公网入口。**例外是 LiveKit**——媒体走 UDP，隧道只转 TCP，所以它必须直接跑在公网机器上。
 
 ```
 浏览器 https://yuntan.tth-test.top/chatcraft/
    ↓
 远程 nginx（116.62.47.225）
    ├─ /chatcraft/                     → 127.0.0.1:13700
+   ├─ /chatcraft-api/config           → 127.0.0.1:13700（下发媒体地址）
+   ├─ /livekit/                       → 本机 LiveKit 7880（wss 信令，不经隧道）
    └─ /api/ /auth/ /oauth/
       /.well-known/chatto /assets/files/  → 127.0.0.1:13700
    ↓ SSH 反向隧道（com.tth.servers-tunnel）
@@ -16,6 +18,10 @@
    ├─ /chatcraft/*  → app/dist 静态文件（SPA 回退）
    └─ API 前缀      → 本机 Chatto 127.0.0.1:4000（含 WebSocket 裸 TCP 转发）
    └─ /market/*     → 插件市场（官方只读 + 社区可写，见 ../market/README.md）
+
+音视频另有两条独立路径（见 LIVEKIT.md）：
+浏览器 ──UDP──> 116.62.47.225:50000-50200        媒体直连，不过隧道
+本机 Chatto ──> 本机 17890 ──ssh -L──> 服务器 7880  签票据
 ```
 
 ## 为什么 API 也在根路径
@@ -63,6 +69,27 @@ git config core.sshCommand 'ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes'
 应用曾直接挂在 `/chatcraft/` 下。迁移后旧资源路径（`sw.js`、`manifest.webmanifest`、`icons/`、`assets/index-*`）会 301 到 `/chatcraft/app/…`，已安装的 PWA 与旧链接不会失效。
 
 构建应用时 base 必须是 `/chatcraft/app/`（`publish.sh` 已处理）。
+
+## 音视频服务
+
+LiveKit 跑在**公网服务器**上（systemd `livekit.service`），不在本机。完整步骤见 [LIVEKIT.md](LIVEKIT.md)。
+
+| 端口 | 位置 | 协议 | 用途 |
+|---|---|---|---|
+| 7880 | 服务器本机 | TCP | LiveKit 信令，由 nginx `/livekit/` 反代成 wss |
+| 7881 | 服务器公网 | TCP | ICE over TCP 回退 |
+| 50000-50200 | 服务器公网 | **UDP** | 媒体流主通道 |
+| 17890 | 本机 | TCP | 正向隧道 → 服务器 7880，供 Chatto 签票据 |
+
+**媒体端口要在云安全组与服务器防火墙两处放行。** 只改 iptables 不够，信令通了不代表能通话。
+
+### 起隧道前先查占用
+
+```bash
+lsof -nP -iTCP:端口 -sTCP:LISTEN
+```
+
+本项目踩过两次坑：7890 被 ClashX 占着，`curl` 返回 200 让人误判隧道通了（那是代理回的）；换端口时又发现已有一条隧道在做同一件事。**判断隧道真通要看目标服务的特征响应**——LiveKit 根路径回 `OK`、`/rtc/validate` 回 401，不能只看状态码。
 
 ## 构建 base 的坑
 

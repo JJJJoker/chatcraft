@@ -259,7 +259,7 @@ await chatcraft.calls.leave();
 - 想换通话界面就 replaces 掉 core.callbar；想做通话字幕、录音提示、来电铃声都可以包装 calls.* 方法。
 - 事件：calls.joined / calls.left。参与者的静音与摄像头变化通过 state.peers 反映。
 
-部署前提：服务端要开启音视频支持，具体步骤见仓库 deploy/LIVEKIT.md。前端自动获取媒体地址，不需要你配置。若服务端没开启，join 会返回明确错误而不是静默失败。
+部署前提：服务端要开启音视频支持（官方试用站已开通）。自建步骤见仓库 deploy/LIVEKIT.md——注意媒体服务必须公网可达、https 下要用 wss、UDP 媒体端口要在云安全组与防火墙两处放行。前端自动获取媒体地址，不需要插件配置。服务端没开启时 join 返回明确错误而不是静默失败。
 
 ## 消息呈现、主题与存储
 

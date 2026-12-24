@@ -443,7 +443,7 @@ AI 接口与市场
 
 **第三方插件系统**
 - 插件 = manifest（JSON）+ worker（逻辑）+ ui（界面）。逻辑跑在 Worker（禁 fetch / XHR / WebSocket / importScripts），界面跑在 `sandbox="allow-scripts"` 的 srcdoc iframe（CSP `default-src 'none'`）。两者都只有 `chatcraft` 桥。
-- **能力授权**：13 项 capability（`ui.modules` / `ui.layout` / `ui.renderers` / `ui.theme` / `ui.automation` / `messages.read` / `messages.send` / `rooms.read` / `rooms.manage` / `contacts.read` / `storage` / `notify` / `localdata`）。manifest 申请，用户逐项授予；RPC 网关逐次校验并写 `plugin.audit` 事件。允许部分授权：只给改界面、不给读消息是正常用法。
+- **能力授权**：14 项 capability（`ui.modules` / `ui.layout` / `ui.renderers` / `ui.theme` / `ui.automation` / `messages.read` / `messages.send` / `rooms.read` / `rooms.manage` / `contacts.read` / `storage` / `notify` / **`calls`** / `localdata`）。manifest 申请，用户逐项授予；RPC 网关逐次校验并写 `plugin.audit` 事件。允许部分授权：只给改界面、不给读消息是正常用法。
 - **热加载**：启用创建沙箱、关闭销毁并撤销全部贡献（模块 / 渲染器 / 订阅 / 主题）、重新加载按当前源码重建，都不用刷新页面。列表与授权按账号存本地，换设备登录同一账号看到同一份。
 - **底层不暴露**：插件只能拿到语义（会话、消息、成员），拿不到宿主对象、网络、驱动与通信协议；开发文档也不描述它们。
 - 模块 id 必须带插件前缀；渲染错误由 `svelte:boundary` 隔离。
@@ -585,6 +585,21 @@ Chatto 的 `AdminPermissionService` 用 `room.manage` 鉴权。原来的 `grant-
 **插件接口**：`calls` 能力（高风险）。给状态与操作，**不给** LiveKit Room 实例、token、密钥或媒体流。`core.callbar` 是默认模块，可被 replaces。
 
 **地址不硬编码**：前端从 `/chatcraft-api/config` 读 `livekitUrl`，网关按环境变量下发。https 页面必须 wss，否则混合内容被拦。
+
+**部署拓扑（三条路径各走各的）**
+媒体走 UDP，SSH 反向隧道只转 TCP，所以 **LiveKit 必须直接跑在公网机器上**，不能像网关那样藏本机靠隧道暴露。但 Chatto 在本机、要用 api_secret 签票据，于是：
+
+```
+浏览器 ──wss──> nginx(公网) ──> LiveKit 7880        信令
+浏览器 ──UDP──> 公网IP:50000-50200                  媒体，直连不过隧道
+Chatto(本机) ──> 本机17890 ──ssh -L──> 服务器7880   签票据
+```
+
+`rtc.node_ip` 必须写公网 IP，否则客户端能接通但没声音没画面。媒体端口要在**云安全组与服务器防火墙两处**放行——信令通了不代表能通话。
+
+**端口占用教训**：起隧道前必须 `lsof -nP -iTCP:端口 -sTCP:LISTEN` 查占用。本项目踩过两次——7890 被 ClashX 占着，`curl` 返回 200 让人误判隧道通了（那是代理回的）；改用 17890 时又发现**已有一条隧道在做同一件事**，最终复用它而非新建。判断隧道是否真通要看**目标服务的特征响应**（LiveKit 回 `OK`、`/rtc/validate` 回 401），不能只看状态码。
+
+**验证票据来源**：解开 JWT 看 `iss` 是否等于目标 LiveKit 的 api_key。这能确认票据真由公网那台签发，而不是本机开发实例。另注意 `CreateCallToken` 要求先 `JoinCall`，否则报 `no active voice call`。
 
 **系统会话单独分区（可折叠）**
 新用户一进来看到两个陌生会话会困惑。两个来源：Chatto 的 **universal 群**（`announcements`，服务端自动拉所有人）与注册入口默认加的 `general`。
