@@ -42,6 +42,7 @@ const SUITES = [
   'poll',
   'client',
   'site',
+  'system-rooms',
   'rooms-visibility',
   'visibility',
   'security',

@@ -3,6 +3,19 @@ import { execFileSync } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+/**
+ * 系统会话（公告/大厅）默认折叠，测试要用它们时先展开。
+ * 开关要等房间投影到达才渲染，所以先等它出现再点。
+ */
+async function expandSystemRooms(page) {
+  await page.waitForSelector('[data-cc-id="rooms.system-toggle"]', { timeout: 30000 }).catch(() => {});
+  await page.evaluate(() => {
+    const toggle = document.querySelector('[data-cc-id="rooms.system-toggle"]');
+    if (toggle && toggle.getAttribute('aria-expanded') === 'false') toggle.click();
+  });
+  await new Promise(r => setTimeout(r, 1200));
+}
 const HELPERS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'helpers');
 
 
@@ -40,6 +53,7 @@ async function device(user, viewport = { width: 1400, height: 950 }) {
   await inputs[2].type(PASSWORD);
   await page.click('form.login button[type=submit]');
   await page.waitForSelector('[data-cc-id="sidebar.settings"]', { timeout: 45000 });
+  await expandSystemRooms(page);
   return page;
 }
 

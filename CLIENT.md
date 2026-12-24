@@ -35,7 +35,9 @@ npx tauri build
 
 ### 注意
 
-- **构建完记得再跑一次部署版构建**（`npx vite build --base=/chatcraft/app/`），否则线上前端的资源路径会错。
+- **构建完必须再跑一次部署版构建**：`./deploy/publish.sh`（它带正确 base 并会校验产物）。
+  `tauri build` 前是个根 base 构建，会覆盖 `app/dist`。忘了补跑就会让线上资源 404、**页面白屏**。
+  publish.sh 现在会检查 `dist/index.html` 的资源前缀，不对就直接报错退出，不会再静默发上去。
 - 自己构建的产物同样未签名。macOS 首次打开要在「系统设置 → 隐私与安全性」里放行。
 - 客户端默认连 `https://yuntan.tth-test.top`；要连自己的服务改 `app/src/ui/serverUrl.ts` 的 `PUBLIC_SERVER`，或登录时手填服务器地址。
 - 路径校验有 7 个 Rust 单元测试：`cd app/src-tauri && cargo test --lib`。

@@ -7,6 +7,13 @@
   import { ccNode } from './automation';
   import { prefOf, roomLabel } from '../kernel/room-prefs.svelte';
   import { roomTitle } from './roomTitle';
+  import {
+    isSystemRoom,
+    systemRoomKind,
+    systemRoomsState,
+    toggleSystemRooms,
+    SYSTEM_LABELS
+  } from '../kernel/system-rooms.svelte';
 
   /**
    * 只显示自己真的在里面的会话。
@@ -22,7 +29,13 @@
       (room) => room.id !== kernel.sync.roomRef.id && room.viewerIsMember === true
     )
   );
-  const channels = $derived(rooms.filter((room) => room.type === RoomKind.CHANNEL));
+  // 系统房间（公告、公共大厅）单独归到可折叠分区，不混进「群聊」。
+  const channels = $derived(
+    rooms.filter((room) => room.type === RoomKind.CHANNEL && !isSystemRoom(room))
+  );
+  const systemRooms = $derived(
+    rooms.filter((room) => room.type === RoomKind.CHANNEL && isSystemRoom(room))
+  );
   const directs = $derived(rooms.filter((room) => room.type === RoomKind.DM));
   const viewerId = $derived(currentServer()?.viewerId ?? '');
 
@@ -48,9 +61,75 @@
     return state?.hasUnread ? -1 : 0;
   }
 
+  /** 收起时也要让用户知道里面有未读，否则公告会被漏掉。 */
+  const systemUnread = $derived(
+    systemRooms.reduce((total, room) => {
+      const count = unreadOf(room.id);
+      return total + (count > 0 ? count : count < 0 ? 1 : 0);
+    }, 0)
+  );
+
 </script>
 
 <div class="lists">
+  {#if systemRooms.length > 0}
+    <button
+      class="list-title collapsible"
+      onclick={toggleSystemRooms}
+      aria-expanded={systemRoomsState.open}
+      {@attach ccNode({
+        id: 'rooms.system-toggle',
+        role: 'button',
+        label: systemRoomsState.open ? '收起系统会话' : '展开系统会话',
+        actions: ['press'],
+        mutating: false,
+        state: { expanded: systemRoomsState.open, unread: systemUnread },
+        invoke: () => toggleSystemRooms()
+      })}
+    >
+      <span class="caret">{systemRoomsState.open ? '▾' : '▸'}</span>
+      系统
+      <span class="count">{systemRooms.length}</span>
+      {#if !systemRoomsState.open && systemUnread > 0}
+        <span class="badge">{systemUnread}</span>
+      {/if}
+    </button>
+    {#if systemRoomsState.open}
+      <ul class="rooms system-rooms">
+        {#each systemRooms as room (room.id)}
+          {@const kind = systemRoomKind(room)}
+          <li>
+            <button
+              class={{ 'room-item': true, active: room.id === ui.currentRoomId }}
+              onclick={() => openRoom(room.id)}
+              title={kind ? SYSTEM_LABELS[kind] : ''}
+              {@attach ccNode({
+                id: `room.item:${room.id}`,
+                role: 'button',
+                label: roomLabel(room.id, room.name),
+                actions: ['open'],
+                mutating: false,
+                scope: `room:${room.id}`,
+                invoke: (action) => {
+                  if (action === 'open') openRoom(room.id);
+                }
+              })}
+            >
+              <Avatar src={prefOf(room.id).avatar || null} name={roomLabel(room.id, room.name)} size={24} square />
+              <span class="room-name">{roomLabel(room.id, room.name)}</span>
+              {#if kind}<span class="tag tiny">{SYSTEM_LABELS[kind]}</span>{/if}
+              {#if unreadOf(room.id) !== 0}
+                <span class={{ badge: true, important: Boolean(important[room.id]) }}>
+                  {unreadLabel(room.id)}
+                </span>
+              {/if}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  {/if}
+
   <h3 class="list-title">群聊</h3>
   <ul class="rooms">
     {#each channels as room (room.id)}
@@ -80,7 +159,7 @@
         </button>
       </li>
     {:else}
-      <li class="hint">还没有群</li>
+      <li class="hint">还没有群。点「新建群」自己开一个，或用「发现群」加入别人的。</li>
     {/each}
   </ul>
 

@@ -575,6 +575,15 @@ Chatto 的 `AdminPermissionService` 用 `room.manage` 鉴权。原来的 `grant-
 
 **邀请链接**：`#/join/<roomId>`，由 `JoinByLink.svelte` 常驻处理。已是成员直接打开；不是成员弹确认框，隐秘群会提示「只能由成员邀请」。
 
+**系统会话单独分区（可折叠）**
+新用户一进来看到两个陌生会话会困惑。两个来源：Chatto 的 **universal 群**（`announcements`，服务端自动拉所有人）与注册入口默认加的 `general`。
+
+它们不是用户自己建的会话，所以从「群聊」里摘出来，归到独立的**「系统」分区，默认收起**。判定在 `kernel/system-rooms.svelte.ts`：优先看 `RoomListItem.isUniversal`（注意字段名是 `isUniversal` 不是 `universal`），其次按名字兜底（announcements/公告、general/大厅），**不硬编码房间 id**，换部署也能用。
+
+折叠态存 localStorage（纯界面偏好，不必随账号同步）。收起时若有未读，在分区标题上显示汇总徽标——否则公告会被漏掉。展开后每条带「公告」「大厅」类别标签。
+
+自建群仍进「群聊」分区。空态文案改成引导「新建群」或「发现群」。
+
 **会话可见性与建群权限**
 投影会带上「有权限但没加入」的房间——给 everyone 授了 `room.list` 后，目录里所有群都进投影。微信式群聊不该看到自己不在的群，所以 `RoomList` 按 `viewerIsMember === true` 过滤，另给「发现群」入口列出可加入的群让用户主动加入。
 

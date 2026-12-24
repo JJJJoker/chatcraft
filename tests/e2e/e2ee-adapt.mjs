@@ -78,7 +78,8 @@ async function enableRoom(page, rid) {
 
 const ua = newUser(), ub = newUser();
 console.log(`\n== A ${ua} / B ${ub}`);
-const A = await device(ua), B = await device(ub);
+const A = await device(ua);
+const B = await device(ub);
 const idB = await B.page.evaluate(() => window.__chatcraft.services.resolve('transport').server.viewerId);
 const dm = await A.page.evaluate(async (peer) => {
   const k = window.__chatcraft, s = k.services.resolve('transport').server;

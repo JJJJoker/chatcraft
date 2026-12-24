@@ -36,6 +36,14 @@ echo "==> 构建前端（base=/chatcraft/app/）"
 cd "$ROOT/app"
 npx vite build --base=/chatcraft/app/
 
+# 校验产物 base：客户端构建（tauri build 前的根 base）会覆盖 dist，
+# 忘了补跑部署版就会让线上资源 404、页面白屏。这里挡住。
+if ! grep -q '/chatcraft/app/assets/' dist/index.html; then
+  echo "错误：dist/index.html 的资源路径不是 /chatcraft/app/。" >&2
+  echo "      可能刚跑过客户端构建（根 base）覆盖了 dist。重新执行本脚本即可。" >&2
+  exit 1
+fi
+
 if [ "$RESTART" = 1 ]; then
   echo "==> 重启本机网关"
   launchctl kickstart -k "gui/$(id -u)/com.tth.chatcraft-gateway"

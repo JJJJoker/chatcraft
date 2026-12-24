@@ -64,6 +64,16 @@ git config core.sshCommand 'ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes'
 
 构建应用时 base 必须是 `/chatcraft/app/`（`publish.sh` 已处理）。
 
+## 构建 base 的坑
+
+应用有两种 base：
+- **部署版** `/chatcraft/app/` —— 线上用
+- **客户端版** 根 base —— `tauri build` 前用
+
+两者都写进同一个 `app/dist`，**后跑的覆盖前面的**。跑完 `tauri build` 忘了补跑部署版，线上就会资源 404、页面白屏。
+
+`publish.sh` 现在会校验 `dist/index.html` 的资源前缀，不是 `/chatcraft/app/assets/` 就报错退出。所以**发布一律走 `./deploy/publish.sh`**，别手动 rsync dist。
+
 ## 群权限代理
 
 群主改自己群的可见性需要 `room.manage`，而普通用户没有这个权限。**绝不能给 everyone 授分组级 `room.manage`**——那会让任何用户改掉整个分组的权限。
